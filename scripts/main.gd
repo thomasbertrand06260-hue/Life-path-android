@@ -1,14 +1,43 @@
 extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
+const JOBS := [
+    {"name":"Employé polyvalent","min_age":16,"salary":1550,"study":0,"field":"Commerce"},
+    {"name":"Mécanicien","min_age":16,"salary":1900,"study":0,"field":"Automobile"},
+    {"name":"Chauffeur routier","min_age":18,"salary":2050,"study":0,"field":"Transport"},
+    {"name":"Électricien","min_age":18,"salary":1950,"study":1,"field":"Artisanat"},
+    {"name":"Infirmier","min_age":21,"salary":2350,"study":2,"field":"Santé"},
+    {"name":"Enseignant","min_age":22,"salary":2450,"study":3,"field":"Éducation"},
+    {"name":"Développeur","min_age":21,"salary":2850,"study":2,"field":"Numérique"},
+    {"name":"Médecin","min_age":26,"salary":4200,"study":4,"field":"Santé"}
+]
+const HOUSING := [
+    {"name":"Chez la famille","cost":0},
+    {"name":"Colocation","cost":520},
+    {"name":"Studio","cost":760},
+    {"name":"Appartement","cost":1050},
+    {"name":"Maison","cost":1450}
+]
 var age := 0
 var year := 2026
 var money := 0
 var job := "Aucun"
 var salary := 0
-var housing := "Chez ma famille"
-var journal: Array[String] = []
-
+var housing := "Chez la famille"
+var character_name := "Alex"
+var education := 0
+var health := 100
+var happiness := 75
+var energy := 100
+var relationship := 50
+var partner := "Célibataire"
+var children := 0
+var friends := 2
+var car := "Aucun véhicule"
+var business := ""
+var monthly_cost := 0
+var journal: Array = []
+var tab := "Accueil"
 var page: VBoxContainer
 
 func _ready() -> void:
@@ -16,43 +45,79 @@ func _ready() -> void:
     _build_ui()
 
 func _build_ui() -> void:
+    for child in get_children():
+        child.queue_free()
     var bg := ColorRect.new()
-    bg.color = Color("#090d18")
+    bg.color = Color("#080d19")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
+    var root := VBoxContainer.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_theme_constant_override("separation", 8)
+    root.add_theme_constant_override("margin_left", 14)
+    root.add_theme_constant_override("margin_right", 14)
+    root.add_theme_constant_override("margin_top", 12)
+    root.add_theme_constant_override("margin_bottom", 12)
+    add_child(root)
+    var header := HBoxContainer.new()
+    root.add_child(header)
+    var brand := Label.new()
+    brand.text = "LIFE PATH"
+    brand.add_theme_font_size_override("font_size", 25)
+    brand.add_theme_color_override("font_color", Color("#b9a2ff"))
+    header.add_child(brand)
+    var spacer := Control.new()
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(spacer)
+    var date := Label.new()
+    date.text = str(year) + " • " + str(age) + " ans"
+    date.add_theme_color_override("font_color", Color("#d5d9e8"))
+    header.add_child(date)
+    var nav := GridContainer.new()
+    nav.columns = 3
+    nav.add_theme_constant_override("h_separation", 6)
+    nav.add_theme_constant_override("v_separation", 6)
+    root.add_child(nav)
+    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Journal"]:
+        var b := Button.new()
+        b.text = item
+        b.custom_minimum_size = Vector2(0, 40)
+        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        b.add_theme_font_size_override("font_size", 12)
+        b.modulate = Color("#c7b9ff") if tab == item else Color.WHITE
+        b.pressed.connect(_go_to.bind(item))
+        nav.add_child(b)
     var scroll := ScrollContainer.new()
-    scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    scroll.offset_left = 16
-    scroll.offset_top = 18
-    scroll.offset_right = -16
-    scroll.offset_bottom = -18
-    add_child(scroll)
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 12)
+    page.add_theme_constant_override("separation", 10)
     scroll.add_child(page)
-    _label("LIFE PATH", 30, "#b8a4ff")
-    _label("Ta vie. Tes choix. Ton histoire.", 15, "#c8cce0")
-    _card("TON PERSONNAGE", "Âge : %d ans\nAnnée : %d\nArgent : %d €\nMétier : %s\nLogement : %s" % [age, year, money, job, housing])
-    _button("📅  Vivre une année", _live_year)
-    _label("ACTIVITÉS", 20, "#b8a4ff")
-    _button("📚  Étudier", func(): _activity("Tu as consacré du temps à tes études."))
-    _button("⚽  Faire du sport", func(): _activity("Tu as fait du sport et pris soin de ta santé."))
-    _button("👨‍👩‍👧  Passer du temps en famille", func(): _activity("Tu as partagé un bon moment en famille."))
-    _button("😴  Se reposer", func(): _activity("Tu as pris du temps pour récupérer."))
-    _label("CARRIÈRE", 20, "#b8a4ff")
-    _button("🔧  Devenir mécanicien — 1 900 €/mois", func(): _choose_job("Mécanicien", 1900), age >= 16)
-    _button("🛒  Employé polyvalent — 1 550 €/mois", func(): _choose_job("Employé polyvalent", 1550), age >= 16)
-    _button("🚚  Chauffeur — 1 850 €/mois", func(): _choose_job("Chauffeur", 1850), age >= 18)
-    _label("FINANCES & LOGEMENT", 20, "#b8a4ff")
-    _button("🏠  Prendre un appartement", func(): _move_out("Appartement", 1290), age >= 18 and housing == "Chez ma famille")
-    _button("🏘️  Vivre en colocation", func(): _move_out("Colocation", 980), age >= 18 and housing == "Chez ma famille")
-    _button("↩️  Retourner en famille", func(): _return_home(), housing != "Chez ma famille")
-    _label("JOURNAL DE VIE", 20, "#b8a4ff")
-    for item in journal:
-        _label("• " + item, 14, "#d5d9e8")
+    match tab:
+        "Accueil": _home_page()
+        "Activités": _activities_page()
+        "Études": _study_page()
+        "Carrière": _career_page()
+        "Finances": _finance_page()
+        "Relations": _relations_page()
+        "Patrimoine": _assets_page()
+        "Journal": _journal_page()
+        _: _home_page()
 
-func _label(value: String, size: int, color: String) -> void:
+func _go_to(destination: String) -> void:
+    tab = destination
+    _build_ui()
+
+func _title(value: String) -> void:
+    var l := Label.new()
+    l.text = value
+    l.add_theme_font_size_override("font_size", 21)
+    l.add_theme_color_override("font_color", Color("#b9a2ff"))
+    page.add_child(l)
+
+func _label(value: String, size: int = 15, color: String = "#e0e4f2") -> void:
     var l := Label.new()
     l.text = value
     l.add_theme_font_size_override("font_size", size)
@@ -60,85 +125,407 @@ func _label(value: String, size: int, color: String) -> void:
     l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     page.add_child(l)
 
-func _card(title: String, body: String) -> void:
+func _card(heading: String, body: String) -> void:
     var panel := PanelContainer.new()
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#1b2236")
+    style.bg_color = Color("#192238")
     style.set_corner_radius_all(14)
+    style.content_margin_left = 12
+    style.content_margin_right = 12
+    style.content_margin_top = 10
+    style.content_margin_bottom = 10
     panel.add_theme_stylebox_override("panel", style)
     page.add_child(panel)
     var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 8)
+    box.add_theme_constant_override("separation", 6)
     panel.add_child(box)
-    var heading := Label.new()
-    heading.text = title
-    heading.add_theme_color_override("font_color", Color("#b8a4ff"))
-    box.add_child(heading)
-    var text := Label.new()
-    text.text = body
-    text.add_theme_color_override("font_color", Color.WHITE)
-    text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    box.add_child(text)
+    var h := Label.new()
+    h.text = heading
+    h.add_theme_color_override("font_color", Color("#b9a2ff"))
+    h.add_theme_font_size_override("font_size", 15)
+    box.add_child(h)
+    var body_label := Label.new()
+    body_label.text = body
+    body_label.add_theme_color_override("font_color", Color("#f0f2fa"))
+    body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    box.add_child(body_label)
 
 func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     var b := Button.new()
     b.text = caption
     b.disabled = not enabled
-    b.custom_minimum_size.y = 52
+    b.custom_minimum_size.y = 48
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     b.pressed.connect(action)
     page.add_child(b)
 
+func _home_page() -> void:
+    _title("Ta vie, ton histoire")
+    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s" % [age, year, education, job, housing])
+    _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
+    _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
+    _button("⏩ Faire avancer d'une année", _live_year)
+    _button("Créer / modifier mon prénom", _change_name)
+    _label("Conseil : explore les rubriques pour construire ta vie.")
+
+func _activities_page() -> void:
+    _title("Activités et quotidien")
+    _label("Tes choix influencent ton énergie, ton bonheur et ta santé.")
+    _button("🏃 Faire du sport  • énergie -15, santé +5", func(): _activity("Sport", -15, 5, 5))
+    _button("📚 Lire et apprendre  • énergie -10, études +1", _read_book)
+    _button("🎮 Se divertir  • énergie -5, bonheur +12", func(): _activity("Moment de détente", -5, 0, 12))
+    _button("😴 Se reposer  • énergie +25", func(): _activity("Repos", 25, 0, 3))
+    _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
+    _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", -5, 0, 8))
+    _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
+    _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
+
+func _study_page() -> void:
+    _title("École et formation")
+    var stage := "Petite enfance"
+    if age >= 3 and age < 6: stage = "Maternelle"
+    elif age >= 6 and age < 11: stage = "École primaire"
+    elif age >= 11 and age < 15: stage = "Collège"
+    elif age >= 15 and age < 18: stage = "Lycée"
+    elif age >= 18 and education < 2: stage = "Études supérieures possibles"
+    elif education >= 2: stage = "Formation qualifiante acquise"
+    _card("PARCOURS SCOLAIRE", "Âge : %d ans\nÉtape : %s\nNiveau de qualification : %d" % [age, stage, education])
+    _button("Étudier sérieusement  • énergie -12", _study)
+    _button("Suivre une formation professionnelle  • 450 €", _training, age >= 16)
+    _button("Passer un diplôme supérieur  • 900 €", _higher_education, age >= 18)
+    _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
+
+func _career_page() -> void:
+    _title("Carrière et entreprises")
+    _card("TA SITUATION", "Métier : %s\nSecteur : %s\nSalaire net mensuel : %d €" % [job, _job_field(), salary])
+    _button("Quitter mon emploi", _quit_job, job != "Aucun")
+    for item in JOBS:
+        var eligible := age >= int(item.min_age) and education >= int(item.study)
+        var caption := "%s  •  %d €/mois  • diplôme %d" % [item.name, item.salary, item.study]
+        _button(caption, _choose_job.bind(item), eligible)
+    _label("Les métiers qualifiés demandent l'âge et le niveau d'études adaptés.")
+    _button("Créer une petite activité indépendante (capital 500 €)", _start_business, age >= 18 and business == "" and money >= 500)
+    if business != "":
+        _card("TON ACTIVITÉ", business + "\nBénéfice estimé : 650 €/mois")
+        _button("Développer mon activité  • 300 €", _grow_business, money >= 300)
+
+func _finance_page() -> void:
+    _title("Banque et budget")
+    _card("COMPTE BANCAIRE", "%s € disponibles\nRevenus mensuels : %s €\nDépenses mensuelles : %s €\nSolde annuel estimé : %s €" % [_money_text(money), _money_text(salary + (650 if business != "" else 0)), _money_text(monthly_cost), _money_text((salary + (650 if business != "" else 0) - monthly_cost) * 12)])
+    _button("Épargner 100 €", _save_100, money >= 100)
+    _button("Épargner 500 €", _save_500, money >= 500)
+    _button("Faire un petit achat  • 80 €", func(): _purchase("Achat personnel", 80), money >= 80)
+    _button("Payer les factures / charges", _pay_bills)
+    _button("Demander une aide financière à un proche", _ask_family_money, age >= 16)
+
+func _relations_page() -> void:
+    _title("Famille, amis et amour")
+    _card("ENTOURAGE", "Situation amoureuse : %s\nQualité des relations : %d/100\nAmis proches : %d\nEnfants : %d" % [partner, relationship, friends, children])
+    _button("Appeler ma famille", func(): _relationship_action("Appel à la famille", 5))
+    _button("Aider un proche  • 50 €", _help_relative, money >= 50)
+    _button("Offrir un cadeau  • 40 €", _gift_relative, money >= 40)
+    _button("Faire une nouvelle rencontre", _meet_someone, age >= 16)
+    _button("Proposer un rendez-vous  • 30 €", _date_partner, partner != "Célibataire" and money >= 30)
+    _button("Avoir un enfant", _have_child, age >= 20 and partner != "Célibataire" and children < 5)
+    _button("Se faire de nouveaux amis", _make_friend, age >= 5)
+
+func _assets_page() -> void:
+    _title("Logement et patrimoine")
+    _card("LOGEMENT", housing + "\nCharge mensuelle : %d €" % _housing_cost())
+    for item in HOUSING:
+        _button("Emménager : %s  • %d €/mois" % [item.name, item.cost], _choose_housing.bind(item), age >= 18 and money >= 0)
+    _card("VÉHICULE", car)
+    _button("Acheter une voiture d'occasion  • 4 500 €", _buy_car, age >= 18 and money >= 4500)
+    _button("Revendre mon véhicule  • +2 000 €", _sell_car, car != "Aucun véhicule")
+    _label("Le patrimoine et les charges seront pris en compte dans ton budget.")
+
+func _journal_page() -> void:
+    _title("Journal de ta vie")
+    if journal.is_empty():
+        _label("Ton histoire commence ici. Chaque décision importante sera conservée.")
+    for entry in journal:
+        _card("Année " + str(entry.get("year", year)), str(entry.get("text", "")))
+
 func _live_year() -> void:
     age += 1
     year += 1
-    var income := salary * 12
-    var expenses := 0
-    if housing == "Appartement":
-        expenses = 1290 * 12
-    elif housing == "Colocation":
-        expenses = 980 * 12
-    money += income - expenses
-    _log("Année %d : +%d € de revenus, -%d € de dépenses." % [year, income, expenses])
+    var income := (salary + (650 if business != "" else 0)) * 12
+    var costs := monthly_cost * 12
+    money += income - costs
+    energy = min(100, energy + 25)
+    if age >= 18 and housing == "Chez la famille":
+        happiness = min(100, happiness + 1)
+    if money < 0:
+        happiness = max(0, happiness - 8)
+    if age == 3: _log("Tu fais tes premiers pas vers l'école maternelle.")
+    elif age == 6: _log("Tu entres à l'école primaire.")
+    elif age == 11: _log("Tu entres au collège.")
+    elif age == 15: _log("Tu entres au lycée.")
+    elif age == 18: _log("Tu deviens majeur. De nouvelles possibilités s'ouvrent.")
+    elif age == 60: _log("Tu atteins une nouvelle étape de ta vie.")
+    else: _log("Une année s'est écoulée. Revenus : %d €, dépenses : %d €." % [income, costs])
+    if age >= 80 and randi_range(1, 100) <= 12:
+        health = max(0, health - 5)
+        _log("Avec l'âge, ta santé demande davantage d'attention.")
     _save_game()
-    _refresh()
-
-func _choose_job(name: String, monthly: int) -> void:
-    job = name
-    salary = monthly
-    _log("Tu as commencé un emploi : %s." % name)
-    _save_game()
-    _refresh()
-
-func _move_out(kind: String, cost: int) -> void:
-    housing = kind
-    _log("Tu as emménagé : %s. Budget estimé : %d €/mois." % [kind, cost])
-    _save_game()
-    _refresh()
-
-func _return_home() -> void:
-    housing = "Chez ma famille"
-    _log("Tu es retourné vivre chez ta famille.")
-    _save_game()
-    _refresh()
-
-func _activity(message: String) -> void:
-    _log(message)
-    _save_game()
-    _refresh()
-
-func _log(message: String) -> void:
-    journal.push_front(message)
-    if journal.size() > 12:
-        journal.pop_back()
-
-func _refresh() -> void:
-    for child in get_children():
-        child.queue_free()
     _build_ui()
 
+func _activity(label: String, energy_change: int, health_change: int, happiness_change: int) -> void:
+    energy = clampi(energy + energy_change, 0, 100)
+    health = clampi(health + health_change, 0, 100)
+    happiness = clampi(happiness + happiness_change, 0, 100)
+    _log(label + ". Tes caractéristiques ont évolué.")
+    _save_game()
+    _build_ui()
+
+func _read_book() -> void:
+    energy = max(0, energy - 10)
+    education += 1
+    happiness = min(100, happiness + 2)
+    _log("Tu as lu et développé tes connaissances. Niveau d'études : " + str(education) + ".")
+    _save_game()
+    _build_ui()
+
+func _study() -> void:
+    if energy < 12:
+        _log("Tu es trop fatigué pour étudier efficacement.")
+    else:
+        energy -= 12
+        education += 1
+        _log("Tu as progressé dans tes études. Niveau : " + str(education) + ".")
+    _save_game()
+    _build_ui()
+
+func _training() -> void:
+    if money >= 450:
+        money -= 450
+        education += 1
+        _log("Tu as suivi une formation professionnelle.")
+        _save_game()
+        _build_ui()
+
+func _higher_education() -> void:
+    if money >= 900:
+        money -= 900
+        education += 2
+        _log("Tu as validé un cycle d'études supérieures.")
+        _save_game()
+        _build_ui()
+
+func _choose_job(item: Dictionary) -> void:
+    job = str(item.name)
+    salary = int(item.salary)
+    _log("Tu as obtenu un poste de " + job + " avec un salaire de " + str(salary) + " € net par mois.")
+    _save_game()
+    _build_ui()
+
+func _quit_job() -> void:
+    job = "Aucun"
+    salary = 0
+    _log("Tu as quitté ton emploi.")
+    _save_game()
+    _build_ui()
+
+func _job_field() -> String:
+    for item in JOBS:
+        if item.name == job: return str(item.field)
+    return "Aucun"
+
+func _choose_housing(item: Dictionary) -> void:
+    housing = str(item.name)
+    monthly_cost = int(item.cost)
+    _log("Tu as choisi le logement : " + housing + ". Charge mensuelle : " + str(monthly_cost) + " €.")
+    _save_game()
+    _build_ui()
+
+func _housing_cost() -> int:
+    return monthly_cost
+
+func _start_business() -> void:
+    money -= 500
+    business = "Petite entreprise indépendante"
+    _log("Tu as créé ton activité indépendante.")
+    _save_game()
+    _build_ui()
+
+func _grow_business() -> void:
+    money -= 300
+    business = "Entreprise en développement"
+    _log("Tu as investi pour développer ton entreprise.")
+    _save_game()
+    _build_ui()
+
+func _save_100() -> void:
+    money -= 100
+    _log("Tu as placé 100 € de côté. Cette somme reste dans ton épargne disponible.")
+    _save_game()
+    _build_ui()
+
+func _save_500() -> void:
+    money -= 500
+    _log("Tu as placé 500 € de côté.")
+    _save_game()
+    _build_ui()
+
+func _purchase(label: String, cost: int) -> void:
+    money -= cost
+    _log(label + " : -" + str(cost) + " €.")
+    _save_game()
+    _build_ui()
+
+func _pay_bills() -> void:
+    var due := monthly_cost
+    if money >= due:
+        money -= due
+        _log("Tu as payé " + str(due) + " € de charges.")
+    else:
+        _log("Fonds insuffisants pour payer les charges.")
+    _save_game()
+    _build_ui()
+
+func _spend_activity(label: String, cost: int, joy: int) -> void:
+    if money >= cost:
+        money -= cost
+        happiness = min(100, happiness + joy)
+        _log(label + " : -" + str(cost) + " €. Tu as passé un bon moment.")
+    else:
+        _log("Tu n'as pas assez d'argent pour cette activité.")
+    _save_game()
+    _build_ui()
+
+func _see_friends() -> void:
+    if money >= 20:
+        money -= 20
+        happiness = min(100, happiness + 10)
+        relationship = min(100, relationship + 3)
+        _log("Tu as passé du temps avec tes amis.")
+    else:
+        _log("Tu n'as pas assez d'argent pour cette sortie.")
+    _save_game()
+    _build_ui()
+
+func _healthcare() -> void:
+    if money >= 45:
+        money -= 45
+        health = min(100, health + 12)
+        _log("Tu as pris soin de ta santé.")
+    else:
+        _log("Tu n'as pas assez d'argent pour cette dépense.")
+    _save_game()
+    _build_ui()
+
+func _relationship_action(label: String, points: int) -> void:
+    relationship = min(100, relationship + points)
+    happiness = min(100, happiness + 3)
+    _log(label + ". Les liens familiaux se renforcent.")
+    _save_game()
+    _build_ui()
+
+func _help_relative() -> void:
+    money -= 50
+    relationship = min(100, relationship + 8)
+    _log("Tu as aidé financièrement un proche avec 50 €.")
+    _save_game()
+    _build_ui()
+
+func _gift_relative() -> void:
+    money -= 40
+    relationship = min(100, relationship + 6)
+    happiness = min(100, happiness + 4)
+    _log("Tu as offert un cadeau à un proche.")
+    _save_game()
+    _build_ui()
+
+func _meet_someone() -> void:
+    if partner == "Célibataire":
+        partner = "En couple"
+        relationship = min(100, relationship + 10)
+        _log("Tu as fait une belle rencontre. Une relation commence.")
+    else:
+        _log("Tu es déjà en couple. Prends soin de ta relation.")
+    _save_game()
+    _build_ui()
+
+func _date_partner() -> void:
+    money -= 30
+    relationship = min(100, relationship + 12)
+    happiness = min(100, happiness + 8)
+    _log("Tu as organisé un rendez-vous avec ton partenaire.")
+    _save_game()
+    _build_ui()
+
+func _have_child() -> void:
+    children += 1
+    happiness = min(100, happiness + 8)
+    monthly_cost += 120
+    _log("Un enfant est arrivé dans ta famille. Les dépenses mensuelles augmentent de 120 €.")
+    _save_game()
+    _build_ui()
+
+func _make_friend() -> void:
+    friends += 1
+    relationship = min(100, relationship + 4)
+    _log("Tu as rencontré une nouvelle personne et créé une amitié.")
+    _save_game()
+    _build_ui()
+
+func _buy_car() -> void:
+    money -= 4500
+    car = "Voiture d'occasion"
+    monthly_cost += 90
+    _log("Tu as acheté une voiture d'occasion. Prévois son entretien et son assurance.")
+    _save_game()
+    _build_ui()
+
+func _sell_car() -> void:
+    money += 2000
+    car = "Aucun véhicule"
+    monthly_cost = max(0, monthly_cost - 90)
+    _log("Tu as vendu ton véhicule.")
+    _save_game()
+    _build_ui()
+
+func _ask_family_money() -> void:
+    money += 100
+    relationship = max(0, relationship - 2)
+    _log("Un proche t'a prêté 100 €. Pense à le rembourser.")
+    _save_game()
+    _build_ui()
+
+func _change_name() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = "Ton prénom"
+    var edit := LineEdit.new()
+    edit.text = character_name
+    edit.placeholder_text = "Entre ton prénom"
+    dialog.add_child(edit)
+    dialog.confirmed.connect(func():
+        if edit.text.strip_edges() != "":
+            character_name = edit.text.strip_edges()
+            _log("Ton personnage s'appelle désormais " + character_name + ".")
+            _save_game()
+            _build_ui()
+    )
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(320, 150))
+
+func _log(message: String) -> void:
+    journal.push_front({"year": year, "text": message})
+    if journal.size() > 40:
+        journal.pop_back()
+
+func _money_text(value: int) -> String:
+    return String.num_int64(value)
+
 func _save_game() -> void:
-    var data := {"age": age, "year": year, "money": money, "job": job, "salary": salary, "housing": housing, "journal": journal}
+    var data := {
+        "age": age, "year": year, "money": money, "job": job, "salary": salary,
+        "housing": housing, "character_name": character_name, "education": education,
+        "health": health, "happiness": happiness, "energy": energy,
+        "relationship": relationship, "partner": partner, "children": children,
+        "friends": friends, "car": car, "business": business,
+        "monthly_cost": monthly_cost, "journal": journal
+    }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
         file.store_string(JSON.stringify(data))
@@ -156,6 +543,22 @@ func _load_game() -> void:
         money = int(parsed.get("money", 0))
         job = str(parsed.get("job", "Aucun"))
         salary = int(parsed.get("salary", 0))
-        housing = str(parsed.get("housing", "Chez ma famille"))
-        for entry in parsed.get("journal", []):
-            journal.append(str(entry))
+        housing = str(parsed.get("housing", "Chez la famille"))
+        character_name = str(parsed.get("character_name", "Alex"))
+        education = int(parsed.get("education", 0))
+        health = int(parsed.get("health", 100))
+        happiness = int(parsed.get("happiness", 75))
+        energy = int(parsed.get("energy", 100))
+        relationship = int(parsed.get("relationship", 50))
+        partner = str(parsed.get("partner", "Célibataire"))
+        children = int(parsed.get("children", 0))
+        friends = int(parsed.get("friends", 2))
+        car = str(parsed.get("car", "Aucun véhicule"))
+        business = str(parsed.get("business", ""))
+        monthly_cost = int(parsed.get("monthly_cost", 0))
+        var saved_journal = parsed.get("journal", [])
+        for entry in saved_journal:
+            if entry is Dictionary:
+                journal.append(entry)
+            else:
+                journal.append({"year": year, "text": str(entry)})
