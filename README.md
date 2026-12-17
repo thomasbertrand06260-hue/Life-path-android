@@ -1,19 +1,20 @@
-# LIFE PATH — Android
+# LIFE PATH — Android V2
 
-Base Godot 4 du jeu de simulation de vie LIFE PATH.
+Simulation de vie mobile en orientation portrait, développée avec Godot 4.3.
 
-## État du projet
-- Application en orientation portrait, interface sombre.
-- Départ à la naissance (0 an), progression annuelle contrôlée par le joueur.
-- Sauvegarde locale de la partie.
-- Premières activités, métiers, revenus annuels et choix de logement.
-- Export Android ARM64 en APK de débogage préparé avec GitHub Actions.
+## Fonctionnalités V2
+- Navigation portrait : Accueil, Activités, Études, Carrière, Finances, Relations, Patrimoine et Journal.
+- Départ à la naissance (0 an) et progression annuelle contrôlée par le joueur.
+- Parcours scolaire selon l'âge, formations et niveaux de qualification.
+- Métiers avec conditions d'âge, de diplôme et salaires nets mensuels.
+- Budget annuel calculé à partir des revenus et charges mensuelles.
+- Logements, véhicule, activité indépendante et dépenses.
+- Santé, bonheur, énergie, relations, amis, couple et enfants.
+- Événements de vie et journal chronologique.
+- Sauvegarde locale avec lecture des anciennes sauvegardes.
 
-## Lancer le jeu
-Ouvrir le dépôt dans Godot 4.3 et lancer la scène principale `scenes/main.tscn`.
+## Compilation Android
+Le workflow GitHub Actions produit un APK Android ARM64 signé. Récupérer l'artefact `LIFE-PATH-Android-debug` dans le workflow réussi.
 
-## Générer l'APK
-Le workflow `.github/workflows/android-apk.yml` se lance à chaque push sur la branche principale ou manuellement depuis l'onglet **Actions**. Une fois terminé, récupérer `LIFE-PATH-Android-debug` dans les artefacts du workflow.
-
-## Limites actuelles
-Ceci est une première base jouable, pas encore le jeu complet décrit dans la feuille de route. Les relations avancées, les entreprises indépendantes, le patrimoine, les générations et le multijoueur restent à développer. Le premier APK devra être compilé et testé sur un téléphone avant d'être considéré comme validé.
+## État
+Cette V2 constitue une base jouable élargie. Les systèmes en ligne/multijoueur, les interactions sociales avancées, la généalogie, les crédits détaillés et l'immobilier complet restent à développer et tester.
