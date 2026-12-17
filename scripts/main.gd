@@ -91,6 +91,7 @@ var friends := 2
 var car := "Aucun véhicule"
 var property_filter := "Tous"
 var owned_properties: Array = []
+var rental_properties: Array = []
 var business := ""
 var business_monthly_profit := 0
 var business_employees := 0
@@ -491,7 +492,43 @@ func _assets_page() -> void:
         )
         row.add_child(filter_button)
     _card("MON LOGEMENT", housing + "\\nCharges mensuelles : " + str(monthly_cost) + " €")
-    _card("MES BIENS", str(owned_properties.size()) + " propriété(s) achetée(s)")
+    _card("MON EMPIRE IMMOBILIER", str(owned_properties.size()) + " bien(s) possédé(s) • " + str(rental_properties.size()) + " investissement(s) locatif(s)")
+    var rent_total := 0
+    for rental in rental_properties:
+        if bool(rental.get("tenant", false)):
+            rent_total += int(rental.get("rent", 0))
+    _card("LOYERS POTENTIELS", _money_text(rent_total) + " €/mois avant impayés et réparations")
+    for rental_index in range(rental_properties.size()):
+        var rental: Dictionary = rental_properties[rental_index]
+        var rental_box := VBoxContainer.new()
+        page.add_child(rental_box)
+        _property_card_label(rental_box, str(rental.get("name", "Bien")) + " • " + _money_text(int(rental.get("rent", 0))) + " €/mois")
+        _property_card_label(rental_box, "Locataire : " + str(rental.get("tenant_name", "Aucun")) + " • " + str(rental.get("status", "Disponible")))
+        _property_card_label(rental_box, "État : " + str(rental.get("condition", 100)) + "/100 • Impayés : " + _money_text(int(rental.get("arrears", 0))) + " €")
+        if bool(rental.get("tenant", false)):
+            var tenant_row := HBoxContainer.new()
+            rental_box.add_child(tenant_row)
+            var collect := Button.new()
+            collect.text = "Réclamer loyer"
+            collect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            collect.pressed.connect(_tenant_action.bind(rental_index, "collect"))
+            tenant_row.add_child(collect)
+            var talk := Button.new()
+            talk.text = "Dialoguer"
+            talk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            talk.pressed.connect(_tenant_action.bind(rental_index, "talk"))
+            tenant_row.add_child(talk)
+            var repair := Button.new()
+            repair.text = "Réparer • 300 €"
+            repair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            repair.disabled = money < 300
+            repair.pressed.connect(_tenant_action.bind(rental_index, "repair"))
+            tenant_row.add_child(repair)
+        else:
+            var find_tenant := Button.new()
+            find_tenant.text = "Trouver un locataire"
+            find_tenant.pressed.connect(_tenant_action.bind(rental_index, "tenant"))
+            rental_box.add_child(find_tenant)
     var properties := [
         {"name":"Studio cosy","category":"Appartements","price":85000,"rent":550,"rooms":"1 pièce • 28 m²","image":"res://assets/apartment.svg","description":"Un premier logement pratique en centre-ville."},
         {"name":"Appartement T3","category":"Appartements","price":165000,"rent":850,"rooms":"3 pièces • 68 m²","image":"res://assets/apartment.svg","description":"Un appartement lumineux avec balcon."},
@@ -546,6 +583,13 @@ func _assets_page() -> void:
         buy.disabled = age < 18 or money < int(property.price)
         buy.pressed.connect(_property_action.bind(property, "buy"))
         actions.add_child(buy)
+        var invest := Button.new()
+        invest.text = "Acheter pour louer"
+        invest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        invest.custom_minimum_size.y = 44
+        invest.disabled = age < 18 or money < int(property.price)
+        invest.pressed.connect(_property_action.bind(property, "invest"))
+        actions.add_child(invest)
         var rent := Button.new()
         rent.text = "Louer"
         rent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -553,6 +597,51 @@ func _assets_page() -> void:
         rent.disabled = age < 18 or money < int(property.rent)
         rent.pressed.connect(_property_action.bind(property, "rent"))
         actions.add_child(rent)
+
+
+func _tenant_action(index: int, action: String) -> void:
+    if index < 0 or index >= rental_properties.size():
+        return
+    var tenant: Dictionary = rental_properties[index]
+    if action == "tenant":
+        var names := ["Camille Martin", "Lucas Bernard", "Inès Robert", "Hugo Petit", "Sarah Moreau", "Noah Garcia", "Emma Laurent", "Léo Simon"]
+        tenant["tenant"] = true
+        tenant["tenant_name"] = names[randi_range(0, names.size() - 1)]
+        tenant["status"] = "Nouveau locataire"
+        tenant["kindness"] = randi_range(25, 90)
+        tenant["missed_payments"] = 0
+        _log(str(tenant["tenant_name"]) + " vient de louer ton bien. Tu découvriras son comportement au fil du temps.")
+    elif action == "collect":
+        var rent_due := int(tenant.get("rent", 0))
+        if randi_range(1, 100) <= int(tenant.get("kindness", 50)):
+            var due := rent_due + int(tenant.get("arrears", 0))
+            money += due
+            tenant["arrears"] = 0
+            tenant["missed_payments"] = 0
+            tenant["status"] = "Loyer payé"
+            _log(str(tenant["tenant_name"]) + " a payé " + _money_text(due) + " €. Le compte est à jour.")
+        else:
+            tenant["arrears"] = int(tenant.get("arrears", 0)) + rent_due
+            tenant["missed_payments"] = int(tenant.get("missed_payments", 0)) + 1
+            tenant["status"] = "Loyer impayé"
+            _log(str(tenant["tenant_name"]) + " n'a pas payé. Impayés cumulés : " + _money_text(int(tenant["arrears"])) + " €.")
+    elif action == "talk":
+        if randi_range(1, 100) <= 70:
+            tenant["kindness"] = min(100, int(tenant.get("kindness", 50)) + 8)
+            tenant["status"] = "Bonne entente"
+            _log(str(tenant["tenant_name"]) + " s'est montré sympathique. Votre relation s'améliore.")
+        else:
+            tenant["kindness"] = max(0, int(tenant.get("kindness", 50)) - 5)
+            tenant["status"] = "Relation tendue"
+            _log(str(tenant["tenant_name"]) + " s'est montré désagréable.")
+    elif action == "repair" and money >= 300:
+        money -= 300
+        tenant["condition"] = min(100, int(tenant.get("condition", 100)) + 25)
+        tenant["status"] = "Logement entretenu"
+        _log("Tu as dépensé 300 € pour réparer le logement.")
+    rental_properties[index] = tenant
+    _save_game()
+    _build_ui()
 
 func _property_card_label(parent: VBoxContainer, value: String) -> void:
     var label := Label.new()
@@ -563,7 +652,16 @@ func _property_card_label(parent: VBoxContainer, value: String) -> void:
 
 func _property_action(property: Dictionary, action: String) -> void:
     var property_name := str(property.name)
-    if action == "buy":
+    if action == "invest":
+        var investment_price := int(property.price)
+        if age >= 18 and money >= investment_price:
+            money -= investment_price
+            owned_properties.append(property_name)
+            rental_properties.append({"name": property_name, "rent": int(property.rent), "tenant": false, "tenant_name": "", "status": "Disponible", "condition": 100, "arrears": 0, "kindness": 50, "missed_payments": 0})
+            _log("Tu as acheté " + property_name + " comme investissement locatif. Trouve maintenant un locataire.")
+        else:
+            _log("Fonds insuffisants pour cet investissement.")
+    elif action == "buy":
         var price := int(property.price)
         if money >= price:
             money -= price
@@ -619,6 +717,33 @@ func _live_year() -> void:
         elif randf_range(0.0, 1.0) < 0.06:
             business_monthly_profit = int(round(business_monthly_profit * 1.15))
             _log("Bonne nouvelle : un nouveau contrat augmente le chiffre d'affaires potentiel de ton entreprise.")
+    for rental_index in range(rental_properties.size()):
+        var rental: Dictionary = rental_properties[rental_index]
+        if not bool(rental.get("tenant", false)):
+            continue
+        var rent_amount := int(rental.get("rent", 0))
+        var event_roll := randi_range(1, 100)
+        if event_roll <= 58:
+            money += rent_amount * 12
+            rental["status"] = "Locataire à jour"
+            _log(str(rental.get("tenant_name", "Ton locataire")) + " a payé toute l'année : +" + _money_text(rent_amount * 12) + " €.")
+        elif event_roll <= 73:
+            rental["arrears"] = int(rental.get("arrears", 0)) + rent_amount * 3
+            rental["missed_payments"] = int(rental.get("missed_payments", 0)) + 3
+            rental["status"] = "Trois mois d'impayés"
+            _log(str(rental.get("tenant_name", "Ton locataire")) + " a trois mois de loyers impayés.")
+        elif event_roll <= 86:
+            rental["condition"] = max(0, int(rental.get("condition", 100)) - 20)
+            rental["status"] = "Dégradations constatées"
+            _log(str(rental.get("tenant_name", "Ton locataire")) + " a dégradé le logement. Des réparations sont nécessaires.")
+        else:
+            rental["status"] = "Locataire exemplaire"
+            rental["kindness"] = min(100, int(rental.get("kindness", 50)) + 5)
+            money += rent_amount * 12
+            _log(str(rental.get("tenant_name", "Ton locataire")) + " est exemplaire et a payé toute l'année.")
+        if int(rental.get("condition", 100)) < 45:
+            rental["status"] = "Logement à rénover"
+        rental_properties[rental_index] = rental
     var salary_before := salary
     if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
         salary = int(round(salary * 1.05))
@@ -933,7 +1058,7 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
-        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -975,6 +1100,7 @@ func _load_game() -> void:
         business_debt = int(parsed.get("business_debt", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
         owned_properties = parsed.get("owned_properties", [])
+        rental_properties = parsed.get("rental_properties", [])
         var saved_journal = parsed.get("journal", [])
         for entry in saved_journal:
             if entry is Dictionary:
