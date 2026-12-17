@@ -58,6 +58,16 @@ jobs:
         run: |
           "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
 
+      - name: Run startup smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --quit-after 5 2>&1 | tee /tmp/life-path-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load|ERROR:" /tmp/life-path-startup.log; then
+            echo "Startup smoke test detected runtime errors."
+            exit 1
+          fi
+
       - name: Export Android APK
         run: |
           mkdir -p build
