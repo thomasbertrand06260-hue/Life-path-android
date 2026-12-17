@@ -92,6 +92,10 @@ var car := "Aucun véhicule"
 var property_filter := "Tous"
 var owned_properties: Array = []
 var rental_properties: Array = []
+var real_estate_agency := false
+var property_manager := false
+var agency_level := 0
+var legal_cases: Array = []
 var business := ""
 var business_monthly_profit := 0
 var business_employees := 0
@@ -529,6 +533,33 @@ func _assets_page() -> void:
             find_tenant.text = "Trouver un locataire"
             find_tenant.pressed.connect(_tenant_action.bind(rental_index, "tenant"))
             rental_box.add_child(find_tenant)
+    _title("Immeubles et grands investissements")
+    _card("AGENCE IMMOBILIÈRE", ("Agence ouverte • Niveau " + str(agency_level) + (" • Gestionnaire salarié" if property_manager else " • Gestion personnelle")) if real_estate_agency else "Pas encore d'agence. Une agence permet de développer ton portefeuille et de gérer davantage de biens.")
+    if not real_estate_agency:
+        _button("Créer mon agence immobilière • 25 000 €", _open_real_estate_agency, age >= 18 and money >= 25000)
+    else:
+        _button("Améliorer mon agence • 15 000 €", _upgrade_real_estate_agency, money >= 15000)
+        if not property_manager:
+            _button("Embaucher un gestionnaire • 3 000 €", _hire_property_manager, money >= 3000)
+        else:
+            _button("Licencier le gestionnaire", _fire_property_manager)
+    var buildings := [
+        {"name":"Petit immeuble de rapport","units":4,"price":420000,"rent":650,"cost":8000},
+        {"name":"Immeuble de centre-ville","units":8,"price":950000,"rent":720,"cost":16000},
+        {"name":"Résidence familiale","units":16,"price":2100000,"rent":790,"cost":32000},
+        {"name":"Grande résidence","units":32,"price":4800000,"rent":850,"cost":65000},
+        {"name":"Résidence premium","units":50,"price":9500000,"rent":1250,"cost":120000},
+        {"name":"Complexe immobilier","units":100,"price":22000000,"rent":1100,"cost":260000}
+    ]
+    for building in buildings:
+        var building_label := str(building.name) + " • " + str(building.units) + " logements • " + _money_text(int(building.price)) + " € • loyers " + _money_text(int(building.rent)) + " €/mois/unité"
+        _button(building_label + "\\nAcheter l'immeuble", _buy_building.bind(building), real_estate_agency and money >= int(building.price) and age >= 18)
+    if not legal_cases.is_empty():
+        _title("Dossiers locatifs")
+        for case_index in range(legal_cases.size()):
+            var case: Dictionary = legal_cases[case_index]
+            _property_card_label(page, str(case.get("tenant_name", "Locataire")) + " • " + str(case.get("property", "Bien")) + " • " + str(case.get("stage", "Impayé")))
+            _button("Passer à l'étape suivante du dossier", _advance_legal_case.bind(case_index))
     var properties := [
         {"name":"Studio cosy","category":"Appartements","price":85000,"rent":550,"rooms":"1 pièce • 28 m²","image":"res://assets/apartment.svg","description":"Un premier logement pratique en centre-ville."},
         {"name":"Appartement T3","category":"Appartements","price":165000,"rent":850,"rooms":"3 pièces • 68 m²","image":"res://assets/apartment.svg","description":"Un appartement lumineux avec balcon."},
@@ -598,6 +629,85 @@ func _assets_page() -> void:
         rent.pressed.connect(_property_action.bind(property, "rent"))
         actions.add_child(rent)
 
+
+func _open_real_estate_agency() -> void:
+    if age < 18 or money < 25000 or real_estate_agency:
+        return
+    money -= 25000
+    real_estate_agency = true
+    agency_level = 1
+    _log("Tu as ouvert ton agence immobilière. Tu peux maintenant investir dans des immeubles entiers.")
+    _save_game()
+    _build_ui()
+
+func _upgrade_real_estate_agency() -> void:
+    if not real_estate_agency or money < 15000:
+        return
+    money -= 15000
+    agency_level += 1
+    _log("Ton agence immobilière passe au niveau " + str(agency_level) + ".")
+    _save_game()
+    _build_ui()
+
+func _hire_property_manager() -> void:
+    if not real_estate_agency or property_manager or money < 3000:
+        return
+    money -= 3000
+    property_manager = true
+    _log("Tu as recruté un gestionnaire immobilier. Il s'occupera du suivi courant contre un salaire annuel.")
+    _save_game()
+    _build_ui()
+
+func _fire_property_manager() -> void:
+    property_manager = false
+    _log("Tu as mis fin au contrat de ton gestionnaire immobilier.")
+    _save_game()
+    _build_ui()
+
+func _buy_building(building: Dictionary) -> void:
+    var price := int(building.price)
+    if not real_estate_agency or money < price:
+        return
+    money -= price
+    var units := int(building.units)
+    for unit_index in range(units):
+        rental_properties.append({"name": str(building.name) + " • logement " + str(unit_index + 1), "rent": int(building.rent), "tenant": false, "tenant_name": "", "status": "Disponible", "condition": 100, "arrears": 0, "kindness": 50, "missed_payments": 0, "building": str(building.name)})
+    owned_properties.append(str(building.name))
+    _log("Tu as acheté " + str(building.name) + " comprenant " + str(units) + " logements. Il faut maintenant les louer et les entretenir.")
+    _save_game()
+    _build_ui()
+
+func _advance_legal_case(index: int) -> void:
+    if index < 0 or index >= legal_cases.size():
+        return
+    var case: Dictionary = legal_cases[index]
+    var stage := str(case.get("stage", "Impayés"))
+    if stage == "Impayés":
+        case["stage"] = "Relance amiable envoyée"
+        _log("Tu as envoyé une relance amiable à " + str(case.get("tenant_name", "ton locataire")) + ".")
+    elif stage == "Relance amiable envoyée":
+        case["stage"] = "Mise en demeure"
+        _log("Tu as enregistré une mise en demeure dans le jeu. Le dossier locatif progresse.")
+    elif stage == "Mise en demeure":
+        case["stage"] = "Procédure judiciaire simulée"
+        _log("Le dossier passe à une procédure judiciaire simulée. La résolution peut prendre du temps et coûter des frais.")
+    elif stage == "Procédure judiciaire simulée":
+        case["stage"] = "Départ du locataire"
+        _log("Le locataire quitte le logement après la procédure simulée. Le logement redevient disponible.")
+        for rental_index in range(rental_properties.size()):
+            var rental: Dictionary = rental_properties[rental_index]
+            if str(rental.get("tenant_name", "")) == str(case.get("tenant_name", "")) and str(rental.get("name", "")) == str(case.get("property", "")):
+                rental["tenant"] = false
+                rental["tenant_name"] = ""
+                rental["status"] = "Disponible après départ"
+                rental_properties[rental_index] = rental
+        legal_cases.remove_at(index)
+        _save_game()
+        _build_ui()
+        return
+    legal_cases[index] = case
+    _save_game()
+    _build_ui()
 
 func _tenant_action(index: int, action: String) -> void:
     if index < 0 or index >= rental_properties.size():
@@ -744,6 +854,16 @@ func _live_year() -> void:
         if int(rental.get("condition", 100)) < 45:
             rental["status"] = "Logement à rénover"
         rental_properties[rental_index] = rental
+    if property_manager:
+        var management_fee := rental_properties.size() * 35 * 12
+        money -= management_fee
+        _log("Ton gestionnaire immobilier a géré le portefeuille. Honoraires annuels : " + _money_text(management_fee) + " €.")
+        for rental_index in range(rental_properties.size()):
+            var managed: Dictionary = rental_properties[rental_index]
+            if bool(managed.get("tenant", false)) and int(managed.get("missed_payments", 0)) > 0 and randi_range(1, 100) <= 65:
+                managed["arrears"] = max(0, int(managed.get("arrears", 0)) - int(managed.get("rent", 0)))
+                managed["status"] = "Gestionnaire : relance effectuée"
+            rental_properties[rental_index] = managed
     var salary_before := salary
     if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
         salary = int(round(salary * 1.05))
@@ -1058,7 +1178,7 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
-        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -1100,7 +1220,7 @@ func _load_game() -> void:
         business_debt = int(parsed.get("business_debt", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
         owned_properties = parsed.get("owned_properties", [])
-        rental_properties = parsed.get("rental_properties", [])
+        rental_properties = parsed.get("rental_properties", [])\n        real_estate_agency = bool(parsed.get("real_estate_agency", false))\n        property_manager = bool(parsed.get("property_manager", false))\n        agency_level = int(parsed.get("agency_level", 0))\n        legal_cases = parsed.get("legal_cases", [])
         var saved_journal = parsed.get("journal", [])
         for entry in saved_journal:
             if entry is Dictionary:
