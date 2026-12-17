@@ -2,10 +2,13 @@
   "currency": "EUR",
   "salary_basis": "net_monthly",
   "jobs": [
-    {"id":"job_shop","name":"Employé polyvalent","minimum_age":16,"base_salary":1550},
-    {"id":"job_mechanic","name":"Mécanicien","minimum_age":16,"base_salary":1900},
-    {"id":"job_driver","name":"Chauffeur","minimum_age":18,"base_salary":1850},
-    {"id":"job_teacher","name":"Enseignant","minimum_age":21,"base_salary":2100},
-    {"id":"job_doctor","name":"Médecin","minimum_age":25,"base_salary":3600}
+    {"id":"shop","name":"Employé polyvalent","minimum_age":16,"required_education":0,"base_salary":1550,"sector":"Commerce"},
+    {"id":"mechanic","name":"Mécanicien","minimum_age":16,"required_education":0,"base_salary":1900,"sector":"Automobile"},
+    {"id":"driver","name":"Chauffeur routier","minimum_age":18,"required_education":0,"base_salary":2050,"sector":"Transport"},
+    {"id":"electrician","name":"Électricien","minimum_age":18,"required_education":1,"base_salary":1950,"sector":"Artisanat"},
+    {"id":"nurse","name":"Infirmier","minimum_age":21,"required_education":2,"base_salary":2350,"sector":"Santé"},
+    {"id":"teacher","name":"Enseignant","minimum_age":22,"required_education":3,"base_salary":2450,"sector":"Éducation"},
+    {"id":"developer","name":"Développeur","minimum_age":21,"required_education":2,"base_salary":2850,"sector":"Numérique"},
+    {"id":"doctor","name":"Médecin","minimum_age":26,"required_education":4,"base_salary":4200,"sector":"Santé"}
   ]
 }
