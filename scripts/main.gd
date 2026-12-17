@@ -226,17 +226,17 @@ func _build_ui() -> void:
     add_child(bg)
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 8)
-    root.add_theme_constant_override("margin_left", 14)
-    root.add_theme_constant_override("margin_right", 14)
-    root.add_theme_constant_override("margin_top", 12)
-    root.add_theme_constant_override("margin_bottom", 12)
+    root.add_theme_constant_override("separation", 6)
+    root.add_theme_constant_override("margin_left", 10)
+    root.add_theme_constant_override("margin_right", 10)
+    root.add_theme_constant_override("margin_top", 8)
+    root.add_theme_constant_override("margin_bottom", 8)
     add_child(root)
     var header := HBoxContainer.new()
     root.add_child(header)
     var brand := Label.new()
     brand.text = "LIFE PATH"
-    brand.add_theme_font_size_override("font_size", 25)
+    brand.add_theme_font_size_override("font_size", 23)
     brand.add_theme_color_override("font_color", Color("#b9a2ff"))
     header.add_child(brand)
     var spacer := Control.new()
@@ -246,27 +246,14 @@ func _build_ui() -> void:
     date.text = str(year) + " • " + str(age) + " ans"
     date.add_theme_color_override("font_color", Color("#d5d9e8"))
     header.add_child(date)
-    var nav := GridContainer.new()
-    nav.columns = 3
-    nav.add_theme_constant_override("h_separation", 6)
-    nav.add_theme_constant_override("v_separation", 6)
-    root.add_child(nav)
-    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Journal"]:
-        var b := Button.new()
-        b.text = item
-        b.custom_minimum_size = Vector2(0, 40)
-        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 12)
-        b.modulate = Color("#c7b9ff") if tab == item else Color.WHITE
-        b.pressed.connect(_go_to.bind(item))
-        nav.add_child(b)
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 10)
+    page.add_theme_constant_override("separation", 8)
     scroll.add_child(page)
     match tab:
         "Accueil": _home_page()
@@ -278,6 +265,30 @@ func _build_ui() -> void:
         "Patrimoine": _assets_page()
         "Journal": _journal_page()
         _: _home_page()
+    var nav_panel := PanelContainer.new()
+    var nav_style := StyleBoxFlat.new()
+    nav_style.bg_color = Color("#111a2b")
+    nav_style.set_corner_radius_all(12)
+    nav_style.content_margin_left = 5
+    nav_style.content_margin_right = 5
+    nav_style.content_margin_top = 5
+    nav_style.content_margin_bottom = 5
+    nav_panel.add_theme_stylebox_override("panel", nav_style)
+    root.add_child(nav_panel)
+    var nav := GridContainer.new()
+    nav.columns = 4
+    nav.add_theme_constant_override("h_separation", 4)
+    nav.add_theme_constant_override("v_separation", 4)
+    nav_panel.add_child(nav)
+    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Journal"]:
+        var b := Button.new()
+        b.text = item
+        b.custom_minimum_size = Vector2(0, 42)
+        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        b.add_theme_font_size_override("font_size", 11)
+        b.modulate = Color("#c7b9ff") if tab == item else Color.WHITE
+        b.pressed.connect(_go_to.bind(item))
+        nav.add_child(b)
 
 func _go_to(destination: String) -> void:
     tab = destination
