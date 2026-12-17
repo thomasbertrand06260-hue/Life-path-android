@@ -740,7 +740,7 @@ func _hire_employee() -> void:
         return
     money -= 500
     business_employees += 1
-    business_monthly_profit += 350
+    business_monthly_profit += 2300
     _log("Tu as recruté un salarié. Il augmente la capacité de l'entreprise, mais ajoute 1 650 € de salaire et charges par mois.")
     _save_game()
     _build_ui()
