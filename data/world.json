@@ -1,9 +1,12 @@
 {
-  "world_id":"life_path_world_01",
+  "world_id":"life_path_world_02",
   "name":"Monde LIFE PATH",
-  "mode":"asynchronous_social_simulation",
+  "mode":"single_player_foundation_online_ready",
   "time_model":"player_advanced_year",
   "starting_country":"France",
   "initial_year":2026,
-  "locations":["Maison familiale","École","Collège","Lycée","Université","Garage","Commerce","Restaurant","Parc","Hôpital","Entreprise"]
+  "starting_age":0,
+  "currency":"EUR",
+  "locations":["Maison familiale","Crèche","École","Collège","Lycée","Université","Garage","Commerce","Restaurant","Parc","Hôpital","Entreprise","Centre-ville","Agence immobilière"],
+  "systems":["life_stages","education","career","monthly_salary","annual_budget","housing","vehicle","health","happiness","energy","relationships","family","journal","local_save"]
 }
