@@ -15,29 +15,56 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
-      - name: Prepare output folder
-        run: mkdir -p build
+      - name: Install Godot and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d "$HOME/.local/share/godot"
+          chmod +x "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
+          unzip -q -j /tmp/templates.tpz -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          echo "$HOME/.local/share/godot" >> "$GITHUB_PATH"
 
-      - name: Export Android APK with Godot
-        uses: firebelley/godot-export@v8.0.0
-        with:
-          godot_executable_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          godot_export_templates_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          relative_project_path: ./
-          presets_to_export: Android
-          export_debug: true
-          use_preset_export_path: true
-          verbose: true
+      - name: Configure Godot Android paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Import and validate project
+        run: |
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --export-debug Android build/LIFE-PATH-debug.apk
+
+      - name: Verify APK
+        run: |
+          test -s build/LIFE-PATH-debug.apk
+          file build/LIFE-PATH-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LIFE-PATH-Android-debug
-          path: /home/runner/.local/share/godot/builds/Android/LIFE-PATH-debug.apk
+          path: build/LIFE-PATH-debug.apk
           if-no-files-found: error
           retention-days: 14
