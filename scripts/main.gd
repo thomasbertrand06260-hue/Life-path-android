@@ -2,14 +2,65 @@ extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
 const JOBS := [
-    {"name":"Employé polyvalent","min_age":16,"salary":1550,"study":0,"field":"Commerce"},
-    {"name":"Mécanicien","min_age":16,"salary":1900,"study":0,"field":"Automobile"},
-    {"name":"Chauffeur routier","min_age":18,"salary":2050,"study":0,"field":"Transport"},
-    {"name":"Électricien","min_age":18,"salary":1950,"study":1,"field":"Artisanat"},
-    {"name":"Infirmier","min_age":21,"salary":2350,"study":2,"field":"Santé"},
-    {"name":"Enseignant","min_age":22,"salary":2450,"study":3,"field":"Éducation"},
-    {"name":"Développeur","min_age":21,"salary":2850,"study":2,"field":"Numérique"},
-    {"name":"Médecin","min_age":26,"salary":4200,"study":4,"field":"Santé"}
+    {"name":"Vendeur","min_age":16,"salary":1650,"study":0,"field":"Commerce"},
+    {"name":"Caissier","min_age":16,"salary":1580,"study":0,"field":"Commerce"},
+    {"name":"Employé de grande surface","min_age":16,"salary":1650,"study":0,"field":"Commerce"},
+    {"name":"Serveur","min_age":16,"salary":1600,"study":0,"field":"Restauration"},
+    {"name":"Cuisinier","min_age":18,"salary":1900,"study":1,"field":"Restauration"},
+    {"name":"Boulanger","min_age":18,"salary":1950,"study":1,"field":"Artisanat"},
+    {"name":"Pâtissier","min_age":18,"salary":2000,"study":1,"field":"Artisanat"},
+    {"name":"Boucher","min_age":18,"salary":1950,"study":1,"field":"Artisanat"},
+    {"name":"Coiffeur","min_age":18,"salary":1800,"study":1,"field":"Beauté"},
+    {"name":"Esthéticien","min_age":18,"salary":1800,"study":1,"field":"Beauté"},
+    {"name":"Mécanicien automobile","min_age":16,"salary":1950,"study":1,"field":"Automobile"},
+    {"name":"Carrossier","min_age":18,"salary":2050,"study":1,"field":"Automobile"},
+    {"name":"Mécanicien poids lourd","min_age":18,"salary":2250,"study":1,"field":"Transport"},
+    {"name":"Chauffeur livreur","min_age":18,"salary":1800,"study":0,"field":"Transport"},
+    {"name":"Chauffeur routier","min_age":21,"salary":2250,"study":0,"field":"Transport"},
+    {"name":"Conducteur de bus","min_age":21,"salary":2100,"study":0,"field":"Transport"},
+    {"name":"Préparateur de commandes","min_age":18,"salary":1750,"study":0,"field":"Logistique"},
+    {"name":"Magasinier","min_age":18,"salary":1800,"study":0,"field":"Logistique"},
+    {"name":"Électricien","min_age":18,"salary":2200,"study":1,"field":"Bâtiment"},
+    {"name":"Plombier","min_age":18,"salary":2200,"study":1,"field":"Bâtiment"},
+    {"name":"Menuisier","min_age":18,"salary":2050,"study":1,"field":"Bâtiment"},
+    {"name":"Maçon","min_age":18,"salary":2050,"study":1,"field":"Bâtiment"},
+    {"name":"Peintre en bâtiment","min_age":18,"salary":1950,"study":0,"field":"Bâtiment"},
+    {"name":"Jardinier paysagiste","min_age":18,"salary":1850,"study":0,"field":"Espaces verts"},
+    {"name":"Agent immobilier","min_age":18,"salary":2200,"study":1,"field":"Immobilier"},
+    {"name":"Secrétaire","min_age":18,"salary":1850,"study":0,"field":"Administration"},
+    {"name":"Comptable","min_age":20,"salary":2450,"study":2,"field":"Administration"},
+    {"name":"Assistant RH","min_age":20,"salary":2250,"study":2,"field":"Administration"},
+    {"name":"Policier","min_age":18,"salary":2250,"study":2,"field":"Sécurité"},
+    {"name":"Pompier","min_age":18,"salary":2200,"study":1,"field":"Sécurité"},
+    {"name":"Militaire","min_age":18,"salary":2050,"study":0,"field":"Défense"},
+    {"name":"Aide-soignant","min_age":18,"salary":1950,"study":1,"field":"Santé"},
+    {"name":"Infirmier","min_age":21,"salary":2550,"study":2,"field":"Santé"},
+    {"name":"Médecin généraliste","min_age":26,"salary":5200,"study":4,"field":"Santé"},
+    {"name":"Dentiste","min_age":26,"salary":5800,"study":4,"field":"Santé"},
+    {"name":"Pharmacien","min_age":25,"salary":3900,"study":4,"field":"Santé"},
+    {"name":"Vétérinaire","min_age":25,"salary":3700,"study":4,"field":"Santé animale"},
+    {"name":"Enseignant","min_age":22,"salary":2550,"study":3,"field":"Éducation"},
+    {"name":"Éducateur spécialisé","min_age":21,"salary":2250,"study":2,"field":"Social"},
+    {"name":"Développeur informatique","min_age":20,"salary":3200,"study":2,"field":"Numérique"},
+    {"name":"Technicien informatique","min_age":18,"salary":2350,"study":1,"field":"Numérique"},
+    {"name":"Graphiste","min_age":18,"salary":2250,"study":1,"field":"Création"},
+    {"name":"Community manager","min_age":18,"salary":2200,"study":1,"field":"Communication"},
+    {"name":"Journaliste","min_age":21,"salary":2500,"study":2,"field":"Médias"},
+    {"name":"Photographe","min_age":18,"salary":2100,"study":0,"field":"Création"},
+    {"name":"Architecte","min_age":25,"salary":3900,"study":4,"field":"Architecture"},
+    {"name":"Ingénieur","min_age":23,"salary":3900,"study":4,"field":"Industrie"},
+    {"name":"Conducteur de travaux","min_age":23,"salary":3300,"study":3,"field":"Bâtiment"},
+    {"name":"Agriculteur salarié","min_age":18,"salary":1900,"study":0,"field":"Agriculture"},
+    {"name":"Ouvrier agricole","min_age":16,"salary":1650,"study":0,"field":"Agriculture"},
+    {"name":"Agent d'entretien","min_age":16,"salary":1600,"study":0,"field":"Services"},
+    {"name":"Aide à domicile","min_age":18,"salary":1750,"study":0,"field":"Services"},
+    {"name":"Réceptionniste hôtelier","min_age":18,"salary":1800,"study":0,"field":"Tourisme"},
+    {"name":"Guide touristique","min_age":20,"salary":2100,"study":1,"field":"Tourisme"},
+    {"name":"Pilote de ligne","min_age":23,"salary":6500,"study":4,"field":"Aérien"},
+    {"name":"Avocat","min_age":25,"salary":4300,"study":4,"field":"Juridique"},
+    {"name":"Notaire","min_age":26,"salary":5200,"study":4,"field":"Juridique"},
+    {"name":"Psychologue","min_age":24,"salary":2800,"study":4,"field":"Santé"},
+    {"name":"Journalier événementiel","min_age":18,"salary":1750,"study":0,"field":"Événementiel"}
 ]
 const HOUSING := [
     {"name":"Chez la famille","cost":0},
@@ -41,6 +92,7 @@ var car := "Aucun véhicule"
 var property_filter := "Tous"
 var owned_properties: Array = []
 var business := ""
+var business_monthly_profit := 0
 var monthly_cost := 0
 var journal: Array = []
 var tab := "Accueil"
@@ -300,22 +352,98 @@ func _study_page() -> void:
     _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
 
 func _career_page() -> void:
-    _title("Carrière et entreprises")
-    _card("TA SITUATION", "Métier : %s\nSecteur : %s\nSalaire net mensuel : %d €" % [job, _job_field(), salary])
+    _title("Travail, métiers et entreprises")
+    _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
+    _label("EMPLOIS SALARIÉS — %d métiers disponibles" % JOBS.size())
     _button("Quitter mon emploi", _quit_job, job != "Aucun")
     for item in JOBS:
         var eligible := age >= int(item.min_age) and education >= int(item.study)
-        var caption := "%s  •  %d €/mois  • diplôme %d" % [item.name, item.salary, item.study]
+        var caption := "%s • %s • %d €/mois • diplôme %d" % [item.name, item.field, item.salary, item.study]
         _button(caption, _choose_job.bind(item), eligible)
-    _label("Les métiers qualifiés demandent l'âge et le niveau d'études adaptés.")
-    _button("Créer une petite activité indépendante (capital 500 €)", _start_business, age >= 18 and business == "" and money >= 500)
+    _label("Les métiers sont accessibles selon ton âge et ta qualification. Les salaires sont des estimations nettes mensuelles.")
+    _title("CRÉATION D'ENTREPRISE")
+    _label("Un seul espace pour choisir ton secteur, lancer ton entreprise et la développer. Chaque projet demande un capital de départ.")
     if business != "":
-        _card("TON ACTIVITÉ", business + "\nBénéfice estimé : 650 €/mois")
-        _button("Développer mon activité  • 300 €", _grow_business, money >= 300)
+        _card("TON ENTREPRISE", business + "\\nBénéfice mensuel estimé : " + str(business_monthly_profit) + " €")
+        _button("Investir 1 000 € pour développer", _grow_business, money >= 1000)
+        _button("Fermer mon entreprise", _close_business)
+    var ventures := [
+        {"name":"Garage automobile","sector":"Automobile","capital":8000,"profit":1800},
+        {"name":"Atelier mécanique poids lourds","sector":"Automobile","capital":18000,"profit":3200},
+        {"name":"Carrosserie","sector":"Automobile","capital":14000,"profit":2600},
+        {"name":"Concession automobile","sector":"Automobile","capital":45000,"profit":5200},
+        {"name":"Entreprise de dépannage","sector":"Automobile","capital":12000,"profit":2400},
+        {"name":"Boulangerie","sector":"Alimentation","capital":22000,"profit":2800},
+        {"name":"Pâtisserie","sector":"Alimentation","capital":18000,"profit":2400},
+        {"name":"Restaurant","sector":"Restauration","capital":30000,"profit":3500},
+        {"name":"Food truck","sector":"Restauration","capital":9000,"profit":1900},
+        {"name":"Café / bar","sector":"Restauration","capital":25000,"profit":2900},
+        {"name":"Salon de coiffure","sector":"Beauté","capital":9000,"profit":1900},
+        {"name":"Institut de beauté","sector":"Beauté","capital":12000,"profit":2100},
+        {"name":"Salle de sport","sector":"Bien-être","capital":40000,"profit":4200},
+        {"name":"Entreprise de plomberie","sector":"Bâtiment","capital":7000,"profit":2200},
+        {"name":"Entreprise d'électricité","sector":"Bâtiment","capital":8000,"profit":2300},
+        {"name":"Entreprise de maçonnerie","sector":"Bâtiment","capital":15000,"profit":3100},
+        {"name":"Paysagiste","sector":"Services","capital":6500,"profit":1800},
+        {"name":"Société de nettoyage","sector":"Services","capital":5000,"profit":1600},
+        {"name":"Agence immobilière","sector":"Immobilier","capital":18000,"profit":3200},
+        {"name":"Gestion locative","sector":"Immobilier","capital":10000,"profit":2300},
+        {"name":"Entreprise de transport","sector":"Transport","capital":35000,"profit":4300},
+        {"name":"Société de livraison","sector":"Transport","capital":16000,"profit":2800},
+        {"name":"Auto-école","sector":"Formation","capital":18000,"profit":2600},
+        {"name":"Organisme de formation","sector":"Formation","capital":12000,"profit":2400},
+        {"name":"Agence informatique","sector":"Numérique","capital":7000,"profit":2600},
+        {"name":"Studio de jeux vidéo","sector":"Numérique","capital":16000,"profit":3000},
+        {"name":"Agence web","sector":"Communication","capital":6000,"profit":2200},
+        {"name":"Agence marketing","sector":"Communication","capital":8000,"profit":2400},
+        {"name":"Photographe indépendant","sector":"Création","capital":3500,"profit":1400},
+        {"name":"Production audiovisuelle","sector":"Création","capital":14000,"profit":2800},
+        {"name":"Cabinet comptable","sector":"Conseil","capital":12000,"profit":3500},
+        {"name":"Cabinet de conseil","sector":"Conseil","capital":5000,"profit":2200},
+        {"name":"Cabinet d'architecture","sector":"Conseil","capital":14000,"profit":3300},
+        {"name":"Cabinet juridique","sector":"Conseil","capital":18000,"profit":4000},
+        {"name":"Clinique vétérinaire","sector":"Santé","capital":55000,"profit":5200},
+        {"name":"Cabinet infirmier","sector":"Santé","capital":7000,"profit":2300},
+        {"name":"Pharmacie","sector":"Santé","capital":120000,"profit":8500},
+        {"name":"Exploitation agricole","sector":"Agriculture","capital":60000,"profit":4200},
+        {"name":"Élevage","sector":"Agriculture","capital":35000,"profit":3000},
+        {"name":"Gîte touristique","sector":"Tourisme","capital":25000,"profit":2800},
+        {"name":"Hôtel","sector":"Tourisme","capital":180000,"profit":12000},
+        {"name":"Agence de voyages","sector":"Tourisme","capital":16000,"profit":2800},
+        {"name":"Boutique de vêtements","sector":"Commerce","capital":14000,"profit":2300},
+        {"name":"Épicerie","sector":"Commerce","capital":18000,"profit":2600},
+        {"name":"Boutique en ligne","sector":"Commerce","capital":2500,"profit":1500},
+        {"name":"Animalerie","sector":"Commerce","capital":22000,"profit":2800},
+        {"name":"Garde d'enfants","sector":"Services","capital":4500,"profit":1600},
+        {"name":"Entreprise événementielle","sector":"Événementiel","capital":9000,"profit":2400}
+    ]
+    for venture in ventures:
+        var can_create := age >= 18 and business == "" and money >= int(venture.capital)
+        var description := "%s • Capital : %s € • Bénéfice estimé : %s €/mois" % [venture.sector, _money_text(int(venture.capital)), _money_text(int(venture.profit))]
+        _button(str(venture.name) + "\\n" + description, _create_venture.bind(venture), can_create)
+
+func _create_venture(venture: Dictionary) -> void:
+    var capital := int(venture.capital)
+    if age < 18 or money < capital or business != "":
+        _log("Conditions non remplies pour créer cette entreprise.")
+    else:
+        money -= capital
+        business = str(venture.name)
+        business_monthly_profit = int(venture.profit)
+        _log("Tu as créé " + business + ". Capital investi : " + str(capital) + " €. Bénéfice mensuel estimé : " + str(business_monthly_profit) + " €.")
+    _save_game()
+    _build_ui()
+
+func _close_business() -> void:
+    _log("Tu as fermé ton entreprise : " + business + ".")
+    business = ""
+    business_monthly_profit = 0
+    _save_game()
+    _build_ui()
 
 func _finance_page() -> void:
     _title("Banque et budget")
-    _card("COMPTE BANCAIRE", "%s € disponibles\nRevenus mensuels : %s €\nDépenses mensuelles : %s €\nSolde annuel estimé : %s €" % [_money_text(money), _money_text(salary + (650 if business != "" else 0)), _money_text(monthly_cost), _money_text((salary + (650 if business != "" else 0) - monthly_cost) * 12)])
+    _card("COMPTE BANCAIRE", "%s € disponibles\nRevenus mensuels : %s €\nDépenses mensuelles : %s €\nSolde annuel estimé : %s €" % [_money_text(money), _money_text(salary + business_monthly_profit), _money_text(monthly_cost), _money_text((salary + (650 if business != "" else 0) - monthly_cost) * 12)])
     _button("Épargner 100 €", _save_100, money >= 100)
     _button("Épargner 500 €", _save_500, money >= 500)
     _button("Faire un petit achat  • 80 €", func(): _purchase("Achat personnel", 80), money >= 80)
@@ -729,7 +857,7 @@ func _save_game() -> void:
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
-        "friends": friends, "car": car, "business": business,
+        "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit,
         "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -765,6 +893,7 @@ func _load_game() -> void:
         friends = int(parsed.get("friends", 2))
         car = str(parsed.get("car", "Aucun véhicule"))
         business = str(parsed.get("business", ""))
+        business_monthly_profit = int(parsed.get("business_monthly_profit", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
         owned_properties = parsed.get("owned_properties", [])
         var saved_journal = parsed.get("journal", [])
