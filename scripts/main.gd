@@ -1170,8 +1170,11 @@ func _live_year() -> void:
         salary = int(round(salary * 1.12))
         _log("Belle promotion professionnelle ! Ton salaire mensuel augmente de 12 %% et atteint %d €." % salary)
     var income := salary * 12
+    var business_income := business_monthly_profit * 12
     var costs := monthly_cost * 12
-    money += income - costs
+    money += income + business_income - costs
+    if business_income > 0:
+        _log("Ton entreprise a généré %d € de bénéfice estimé sur l'année." % business_income)
     energy = min(100, energy + 25)
     if age >= 18 and housing == "Chez la famille":
         happiness = min(100, happiness + 1)
