@@ -38,6 +38,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LIFE-PATH-Android-debug
-          path: build/LIFE-PATH-debug.apk
+          path: /home/runner/.local/share/godot/builds/Android/LIFE-PATH-debug.apk
           if-no-files-found: error
           retention-days: 14
