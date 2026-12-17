@@ -93,6 +93,10 @@ var property_filter := "Tous"
 var owned_properties: Array = []
 var business := ""
 var business_monthly_profit := 0
+var business_employees := 0
+var business_associates := 0
+var business_level := 1
+var business_debt := 0
 var monthly_cost := 0
 var journal: Array = []
 var tab := "Accueil"
@@ -365,7 +369,11 @@ func _career_page() -> void:
     _label("Un seul espace pour choisir ton secteur, lancer ton entreprise et la développer. Chaque projet demande un capital de départ.")
     if business != "":
         _card("TON ENTREPRISE", business + "\\nBénéfice mensuel estimé : " + str(business_monthly_profit) + " €")
+        _card("ÉQUIPE ET DÉVELOPPEMENT", "Niveau : %d\\nEmployés : %d\\nAssociés : %d\\nDette professionnelle : %s €" % [business_level, business_employees, business_associates, _money_text(business_debt)])
         _button("Investir 1 000 € pour développer", _grow_business, money >= 1000)
+        _button("Recruter un salarié • 500 €", _hire_employee, money >= 500 and business_employees < 30)
+        _button("Faire entrer un associé • 2 000 €", _add_associate, money >= 2000 and business_associates < 3)
+        _button("Rembourser 1 000 € de dette", _repay_business_debt, business_debt >= 1000 and money >= 1000)
         _button("Fermer mon entreprise", _close_business)
     var ventures := [
         {"name":"Garage automobile","sector":"Automobile","capital":8000,"profit":1800},
@@ -438,12 +446,16 @@ func _close_business() -> void:
     _log("Tu as fermé ton entreprise : " + business + ".")
     business = ""
     business_monthly_profit = 0
+    business_employees = 0
+    business_associates = 0
+    business_level = 1
+    business_debt = 0
     _save_game()
     _build_ui()
 
 func _finance_page() -> void:
     _title("Banque et budget")
-    _card("COMPTE BANCAIRE", "%s € disponibles\nRevenus mensuels : %s €\nDépenses mensuelles : %s €\nSolde annuel estimé : %s €" % [_money_text(money), _money_text(salary + business_monthly_profit), _money_text(monthly_cost), _money_text((salary + (650 if business != "" else 0) - monthly_cost) * 12)])
+    _card("COMPTE BANCAIRE", "%s € disponibles\nRevenus mensuels : %s €\nDépenses mensuelles : %s €\nSolde annuel estimé : %s €" % [_money_text(money), _money_text(salary + business_monthly_profit), _money_text(monthly_cost), _money_text((salary - monthly_cost) * 12)])
     _button("Épargner 100 €", _save_100, money >= 100)
     _button("Épargner 500 €", _save_500, money >= 500)
     _button("Faire un petit achat  • 80 €", func(): _purchase("Achat personnel", 80), money >= 80)
@@ -583,7 +595,38 @@ func _journal_page() -> void:
 func _live_year() -> void:
     age += 1
     year += 1
-    var income := (salary + (650 if business != "" else 0)) * 12
+    var monthly_business_net := 0
+    if business != "":
+        var variation := randf_range(0.75, 1.25)
+        var gross := int(round(business_monthly_profit * variation))
+        var payroll := business_employees * 1650
+        var associate_share := int(round(max(0, gross - payroll) * business_associates * 0.10))
+        monthly_business_net = gross - payroll - associate_share - int(business_debt * 0.01)
+        if monthly_business_net < 0:
+            business_debt += abs(monthly_business_net) * 12
+            _log("Année difficile pour " + business + " : l'entreprise perd de l'argent. Dette professionnelle en hausse.")
+        else:
+            money += monthly_business_net * 12
+            _log("Bilan de " + business + " : bénéfice net annuel de " + _money_text(monthly_business_net * 12) + " € après salaires et charges.")
+        if business_debt >= max(15000, business_monthly_profit * 18):
+            _log("Faillite : les dettes sont devenues trop importantes. Ton entreprise ferme.")
+            business = ""
+            business_monthly_profit = 0
+            business_employees = 0
+            business_associates = 0
+            business_level = 1
+            business_debt = 0
+        elif randf_range(0.0, 1.0) < 0.06:
+            business_monthly_profit = int(round(business_monthly_profit * 1.15))
+            _log("Bonne nouvelle : un nouveau contrat augmente le chiffre d'affaires potentiel de ton entreprise.")
+    var salary_before := salary
+    if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
+        salary = int(round(salary * 1.05))
+        _log("Promotion ou augmentation : ton salaire mensuel passe de %d € à %d €." % [salary_before, salary])
+    elif job != "Aucun" and randf_range(0.0, 1.0) < 0.035:
+        salary = int(round(salary * 1.12))
+        _log("Belle promotion professionnelle ! Ton salaire mensuel augmente de 12 %% et atteint %d €." % salary)
+    var income := salary * 12
     var costs := monthly_cost * 12
     money += income - costs
     energy = min(100, energy + 25)
@@ -597,7 +640,7 @@ func _live_year() -> void:
     elif age == 15: _log("Tu entres au lycée.")
     elif age == 18: _log("Tu deviens majeur. De nouvelles possibilités s'ouvrent.")
     elif age == 60: _log("Tu atteins une nouvelle étape de ta vie.")
-    else: _log("Une année s'est écoulée. Revenus : %d €, dépenses : %d €." % [income, costs])
+    else: _log("Une année s'est écoulée. Revenus salariés : %d €, dépenses personnelles : %d €." % [income, costs])
     if age >= 80 and randi_range(1, 100) <= 12:
         health = max(0, health - 5)
         _log("Avec l'âge, ta santé demande davantage d'attention.")
@@ -683,9 +726,41 @@ func _start_business() -> void:
     _build_ui()
 
 func _grow_business() -> void:
-    money -= 300
-    business = "Entreprise en développement"
-    _log("Tu as investi pour développer ton entreprise.")
+    if money < 1000 or business == "":
+        return
+    money -= 1000
+    business_level += 1
+    business_monthly_profit = int(round(business_monthly_profit * 1.18))
+    _log("Investissement réussi : ton entreprise passe au niveau %d. Son potentiel de bénéfice augmente." % business_level)
+    _save_game()
+    _build_ui()
+
+func _hire_employee() -> void:
+    if money < 500 or business == "" or business_employees >= 30:
+        return
+    money -= 500
+    business_employees += 1
+    business_monthly_profit += 350
+    _log("Tu as recruté un salarié. Il augmente la capacité de l'entreprise, mais ajoute 1 650 € de salaire et charges par mois.")
+    _save_game()
+    _build_ui()
+
+func _add_associate() -> void:
+    if money < 2000 or business == "" or business_associates >= 3:
+        return
+    money -= 2000
+    business_associates += 1
+    business_monthly_profit = int(round(business_monthly_profit * 1.12))
+    _log("Un associé rejoint ton entreprise. Il apporte du soutien et du potentiel de développement, en échange d'une part des bénéfices.")
+    _save_game()
+    _build_ui()
+
+func _repay_business_debt() -> void:
+    if business_debt < 1000 or money < 1000:
+        return
+    money -= 1000
+    business_debt -= 1000
+    _log("Tu as remboursé 1 000 € de dette professionnelle.")
     _save_game()
     _build_ui()
 
@@ -857,7 +932,7 @@ func _save_game() -> void:
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
-        "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit,
+        "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -894,6 +969,10 @@ func _load_game() -> void:
         car = str(parsed.get("car", "Aucun véhicule"))
         business = str(parsed.get("business", ""))
         business_monthly_profit = int(parsed.get("business_monthly_profit", 0))
+        business_employees = int(parsed.get("business_employees", 0))
+        business_associates = int(parsed.get("business_associates", 0))
+        business_level = int(parsed.get("business_level", 1))
+        business_debt = int(parsed.get("business_debt", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
         owned_properties = parsed.get("owned_properties", [])
         var saved_journal = parsed.get("journal", [])
