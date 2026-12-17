@@ -86,6 +86,14 @@ var happiness := 75
 var energy := 100
 var relationship := 50
 var partner := "Célibataire"
+var partner_name := ""
+var partner_affection := 0
+var friend_names: Array = []
+var mafia_rank := "Aucun"
+var mafia_respect := 0
+var mafia_influence := 0
+var mafia_crew := 0
+var mafia_heat := 0
 var children := 0
 var friends := 2
 var car := "Aucun véhicule"
@@ -469,14 +477,29 @@ func _finance_page() -> void:
 
 func _relations_page() -> void:
     _title("Famille, amis et amour")
-    _card("ENTOURAGE", "Situation amoureuse : %s\nQualité des relations : %d/100\nAmis proches : %d\nEnfants : %d" % [partner, relationship, friends, children])
-    _button("Appeler ma famille", func(): _relationship_action("Appel à la famille", 5))
-    _button("Aider un proche  • 50 €", _help_relative, money >= 50)
-    _button("Offrir un cadeau  • 40 €", _gift_relative, money >= 40)
-    _button("Faire une nouvelle rencontre", _meet_someone, age >= 16)
-    _button("Proposer un rendez-vous  • 30 €", _date_partner, partner != "Célibataire" and money >= 30)
+    _card("ENTOURAGE", "Situation : %s\\nPartenaire : %s\\nAffection : %d/100\\nAmis proches : %d\\nEnfants : %d" % [partner, partner_name if partner_name != "" else "Personne", partner_affection, friends, children])
+    _button("Faire une nouvelle rencontre", _meet_someone, age >= 16 and partner == "Célibataire")
+    _button("Sortie romantique", _date_partner, partner != "Célibataire")
+    _button("Offrir un cadeau • 40 €", _gift_partner, partner != "Célibataire" and money >= 40)
+    _button("Parler d'engagement / mariage", _commit_partner, partner != "Célibataire" and partner_affection >= 55)
+    _button("Se réconcilier", _reconcile_partner, partner != "Célibataire" and partner_affection < 45)
     _button("Avoir un enfant", _have_child, age >= 20 and partner != "Célibataire" and children < 5)
+    _button("Appeler ma famille", func(): _relationship_action("Appel à la famille", 5))
+    _button("Aider un proche • 50 €", _help_relative, money >= 50)
     _button("Se faire de nouveaux amis", _make_friend, age >= 5)
+    _button("Sortie entre amis • 60 €", _friends_outing, friends > 0 and money >= 60)
+    _title("MES AMIS")
+    for friend in friend_names:
+        _property_card_label(page, str(friend))
+    _title("PARCOURS CRIMINEL — UNIVERS FICTIF")
+    _card("TON STATUT", "Rang : %s\\nRespect : %d/100\\nInfluence : %d/100\\nÉquipe : %d\\nPression policière : %d/100" % [mafia_rank, mafia_respect, mafia_influence, mafia_crew, mafia_heat])
+    _button("Entrer dans le milieu", _join_mafia, age >= 18 and mafia_rank == "Aucun")
+    if mafia_rank != "Aucun" and mafia_rank != "Ancien membre":
+        _button("Gagner du respect", _mafia_loyalty)
+        _button("Développer ton réseau", _mafia_network, money >= 500)
+        _button("Recruter un membre", _mafia_recruit, money >= 1000 and mafia_crew < 20)
+        _button("Réduire la pression", _mafia_lay_low)
+        _button("Quitter le milieu", _leave_mafia)
 
 func _assets_page() -> void:
     _title("Logements et immobilier")
@@ -1097,11 +1120,116 @@ func _gift_relative() -> void:
     _save_game()
     _build_ui()
 
+func _gift_partner() -> void:
+    if money < 40 or partner == "Célibataire": return
+    money -= 40
+    partner_affection = min(100, partner_affection + 12)
+    happiness = min(100, happiness + 5)
+    _log("Tu as offert un cadeau à " + partner_name + ".")
+    _save_game()
+    _build_ui()
+
+func _commit_partner() -> void:
+    if partner_affection < 55: return
+    if partner == "En couple":
+        partner = "Fiancé(e)"
+        _log("Vous vous êtes fiancés.")
+    elif partner == "Fiancé(e)":
+        partner = "Marié(e)"
+        _log("Vous vous êtes mariés.")
+    _save_game()
+    _build_ui()
+
+func _reconcile_partner() -> void:
+    partner_affection = min(100, partner_affection + 15)
+    relationship = min(100, relationship + 5)
+    _log("Vous avez discuté et apaisé les tensions.")
+    _save_game()
+    _build_ui()
+
+func _friends_outing() -> void:
+    if money < 60 or friends <= 0: return
+    money -= 60
+    happiness = min(100, happiness + 12)
+    _log("Tu as organisé une sortie avec tes amis.")
+    _save_game()
+    _build_ui()
+
+func _join_mafia() -> void:
+    if age < 18 or mafia_rank != "Aucun": return
+    mafia_rank = "Associé"
+    mafia_respect = 10
+    mafia_influence = 5
+    mafia_heat = 8
+    _log("Dans cet univers fictif, tu entres dans une organisation criminelle au rang d'associé.")
+    _save_game()
+    _build_ui()
+
+func _mafia_loyalty() -> void:
+    mafia_respect = min(100, mafia_respect + 12)
+    mafia_heat = min(100, mafia_heat + 3)
+    _update_mafia_rank()
+    _log("Ta loyauté te fait gagner du respect.")
+    _save_game()
+    _build_ui()
+
+func _mafia_network() -> void:
+    if money < 500: return
+    money -= 500
+    mafia_influence = min(100, mafia_influence + 12)
+    mafia_heat = min(100, mafia_heat + 5)
+    _update_mafia_rank()
+    _log("Ton influence grandit, ainsi que l'attention des autorités.")
+    _save_game()
+    _build_ui()
+
+func _mafia_recruit() -> void:
+    if money < 1000 or mafia_crew >= 20: return
+    money -= 1000
+    mafia_crew += 1
+    mafia_respect = min(100, mafia_respect + 4)
+    _update_mafia_rank()
+    _log("Un nouveau personnage rejoint ton équipe fictive.")
+    _save_game()
+    _build_ui()
+
+func _mafia_lay_low() -> void:
+    mafia_heat = max(0, mafia_heat - 15)
+    mafia_respect = max(0, mafia_respect - 2)
+    _log("Tu prends tes distances. La pression policière diminue.")
+    _save_game()
+    _build_ui()
+
+func _leave_mafia() -> void:
+    mafia_rank = "Ancien membre"
+    mafia_crew = 0
+    mafia_heat = max(0, mafia_heat - 20)
+    _log("Tu quittes l'organisation et reconstruis une vie normale.")
+    _save_game()
+    _build_ui()
+
+func _update_mafia_rank() -> void:
+    if mafia_respect >= 90 and mafia_influence >= 85 and mafia_crew >= 12:
+        mafia_rank = "Parrain"
+    elif mafia_respect >= 75 and mafia_influence >= 65 and mafia_crew >= 8:
+        mafia_rank = "Boss"
+    elif mafia_respect >= 60 and mafia_influence >= 50 and mafia_crew >= 5:
+        mafia_rank = "Sous-chef"
+    elif mafia_respect >= 45 and mafia_influence >= 35 and mafia_crew >= 3:
+        mafia_rank = "Caporegime"
+    elif mafia_respect >= 25 and mafia_influence >= 15:
+        mafia_rank = "Soldat"
+    elif mafia_respect >= 10:
+        mafia_rank = "Associé"
+
 func _meet_someone() -> void:
     if partner == "Célibataire":
         partner = "En couple"
+        var possible_names := ["Lina", "Emma", "Manon", "Camille", "Chloé", "Sarah", "Julie"]
+        partner_name = possible_names[randi_range(0, possible_names.size() - 1)]
+        partner_affection = 25
         relationship = min(100, relationship + 10)
-        _log("Tu as fait une belle rencontre. Une relation commence.")
+        _log("Tu as rencontré " + partner_name + ". Une histoire commence.")
     else:
         _log("Tu es déjà en couple. Prends soin de ta relation.")
     _save_game()
@@ -1110,8 +1238,9 @@ func _meet_someone() -> void:
 func _date_partner() -> void:
     money -= 30
     relationship = min(100, relationship + 12)
+    partner_affection = min(100, partner_affection + 10)
     happiness = min(100, happiness + 8)
-    _log("Tu as organisé un rendez-vous avec ton partenaire.")
+    _log("Tu as organisé un rendez-vous avec " + partner_name + ".")
     _save_game()
     _build_ui()
 
@@ -1125,8 +1254,11 @@ func _have_child() -> void:
 
 func _make_friend() -> void:
     friends += 1
+    var names := ["Maxime", "Thomas", "Nathan", "Léo", "Enzo", "Julie", "Lina", "Manon", "Sarah", "Camille"]
+    var new_friend := names[randi_range(0, names.size() - 1)]
+    friend_names.append(new_friend)
     relationship = min(100, relationship + 4)
-    _log("Tu as rencontré une nouvelle personne et créé une amitié.")
+    _log("Tu as rencontré " + new_friend + " et créé une amitié.")
     _save_game()
     _build_ui()
 
@@ -1183,7 +1315,7 @@ func _save_game() -> void:
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "energy": energy,
-        "relationship": relationship, "partner": partner, "children": children,
+        "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
@@ -1216,6 +1348,14 @@ func _load_game() -> void:
         energy = int(parsed.get("energy", 100))
         relationship = int(parsed.get("relationship", 50))
         partner = str(parsed.get("partner", "Célibataire"))
+        partner_name = str(parsed.get("partner_name", ""))
+        partner_affection = int(parsed.get("partner_affection", 0))
+        friend_names = parsed.get("friend_names", [])
+        mafia_rank = str(parsed.get("mafia_rank", "Aucun"))
+        mafia_respect = int(parsed.get("mafia_respect", 0))
+        mafia_influence = int(parsed.get("mafia_influence", 0))
+        mafia_crew = int(parsed.get("mafia_crew", 0))
+        mafia_heat = int(parsed.get("mafia_heat", 0))
         children = int(parsed.get("children", 0))
         friends = int(parsed.get("friends", 2))
         car = str(parsed.get("car", "Aucun véhicule"))
