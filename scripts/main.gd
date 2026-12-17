@@ -39,6 +39,13 @@ const JOBS := [
     {"name":"Dentiste","min_age":26,"salary":5800,"study":4,"field":"Santé"},
     {"name":"Pharmacien","min_age":25,"salary":3900,"study":4,"field":"Santé"},
     {"name":"Vétérinaire","min_age":25,"salary":3700,"study":4,"field":"Santé animale"},
+    {"name":"Soigneur animalier","min_age":18,"salary":1900,"study":1,"field":"Animaux"},
+    {"name":"Auxiliaire vétérinaire","min_age":18,"salary":1950,"study":1,"field":"Santé animale"},
+    {"name":"Éducateur canin","min_age":18,"salary":2100,"study":1,"field":"Animaux"},
+    {"name":"Éleveur animalier","min_age":18,"salary":2050,"study":0,"field":"Animaux"},
+    {"name":"Palefrenier","min_age":16,"salary":1750,"study":0,"field":"Équitation"},
+    {"name":"Zoologiste","min_age":24,"salary":3300,"study":4,"field":"Recherche animale"},
+    {"name":"Garde animalier de parc","min_age":18,"salary":2050,"study":1,"field":"Animaux"},
     {"name":"Enseignant","min_age":22,"salary":2550,"study":3,"field":"Éducation"},
     {"name":"Éducateur spécialisé","min_age":21,"salary":2250,"study":2,"field":"Social"},
     {"name":"Développeur informatique","min_age":20,"salary":3200,"study":2,"field":"Numérique"},
@@ -110,6 +117,19 @@ var business_employees := 0
 var business_associates := 0
 var business_level := 1
 var business_debt := 0
+var pets: Array = []
+var zoo_open := false
+var zoo_level := 0
+var zoo_animals: Array = []
+var zoo_visitors := 0
+var vehicle_collection: Array = []
+var vehicle_museum_open := false
+var museum_ticket_price := 12
+var museum_visitors := 0
+var flea_market_inventory: Array = []
+var antique_shop_open := false
+var auction_lots: Array = []
+var appraisal_skill := 0
 var monthly_cost := 0
 var journal: Array = []
 var tab := "Accueil"
@@ -363,6 +383,16 @@ func _activities_page() -> void:
     _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", -5, 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
+    _title("ANIMAUX DOMESTIQUES")
+    _card("MES COMPAGNONS", "Animaux : %d" % pets.size())
+    _button("Adopter un chien • 250 €", _adopt_pet.bind("Chien", 250), age >= 6 and money >= 250)
+    _button("Adopter un chat • 180 €", _adopt_pet.bind("Chat", 180), age >= 6 and money >= 180)
+    _button("Adopter un lapin • 90 €", _adopt_pet.bind("Lapin", 90), age >= 6 and money >= 90)
+    _button("Adopter un cheval • 2 500 €", _adopt_pet.bind("Cheval", 2500), age >= 18 and money >= 2500)
+    for pet_index in range(pets.size()):
+        var pet: Dictionary = pets[pet_index]
+        _card(str(pet.get("name", "Animal")) + " • " + str(pet.get("kind", "Compagnon")), "Santé : %d/100 • Bonheur : %d/100" % [int(pet.get("health", 100)), int(pet.get("happiness", 70))])
+        _button("Nourrir et jouer avec " + str(pet.get("name", "mon animal")) + " • 15 €", _care_pet.bind(pet_index), money >= 15)
 
 func _study_page() -> void:
     _title("École et formation")
@@ -446,6 +476,10 @@ func _career_page() -> void:
         {"name":"Épicerie","sector":"Commerce","capital":18000,"profit":2600},
         {"name":"Boutique en ligne","sector":"Commerce","capital":2500,"profit":1500},
         {"name":"Animalerie","sector":"Commerce","capital":22000,"profit":2800},
+        {"name":"Centre de toilettage animalier","sector":"Animaux","capital":8500,"profit":1900},
+        {"name":"Pension pour animaux","sector":"Animaux","capital":18000,"profit":2900},
+        {"name":"Centre équestre","sector":"Animaux","capital":65000,"profit":4800},
+        {"name":"Parc animalier privé","sector":"Loisirs animaliers","capital":180000,"profit":9500},
         {"name":"Garde d'enfants","sector":"Services","capital":4500,"profit":1600},
         {"name":"Entreprise événementielle","sector":"Événementiel","capital":9000,"profit":2400}
     ]
@@ -594,6 +628,38 @@ func _assets_page() -> void:
             var case: Dictionary = legal_cases[case_index]
             _property_card_label(page, str(case.get("tenant_name", "Locataire")) + " • " + str(case.get("property", "Bien")) + " • " + str(case.get("stage", "Impayé")))
             _button("Passer à l'étape suivante du dossier", _advance_legal_case.bind(case_index))
+    _title("PARC ANIMALIER ET ZOO")
+    _card("MON PARC", ("Zoo ouvert • niveau %d • %d animaux" % [zoo_level, zoo_animals.size()]) if zoo_open else "Crée ton propre parc animalier, recrute des soigneurs et accueille des visiteurs.")
+    if not zoo_open:
+        _button("Ouvrir un petit parc animalier • 150 000 €", _open_zoo, age >= 18 and money >= 150000)
+    else:
+        _button("Agrandir le zoo • 75 000 €", _upgrade_zoo, money >= 75000)
+        _button("Accueillir un animal au zoo • 8 000 €", _add_zoo_animal, money >= 8000 and zoo_animals.size() < 30)
+        _button("Organiser une journée au zoo", _zoo_open_day)
+        _label("Animaux du parc : " + ", ".join(zoo_animals))
+    _title("COLLECTION DE VÉHICULES ET MUSÉE")
+    _card("MON MUSÉE", "Véhicules exposés : %d\nMusée : %s\nEntrée : %d €\nVisiteurs cumulés : %d" % [vehicle_collection.size(), "Ouvert" if vehicle_museum_open else "Fermé", museum_ticket_price, museum_visitors])
+    _button("Acheter une voiture de collection • 8 000 €", _buy_collectible_vehicle.bind("Voiture ancienne", 8000), age >= 18 and money >= 8000)
+    _button("Acheter une sportive à exposer • 35 000 €", _buy_collectible_vehicle.bind("Voiture sportive", 35000), age >= 18 and money >= 35000)
+    _button("Acheter une moto de collection • 5 000 €", _buy_collectible_vehicle.bind("Moto ancienne", 5000), age >= 18 and money >= 5000)
+    _button("Ouvrir mon musée automobile • 25 000 €", _open_vehicle_museum, age >= 18 and money >= 25000 and not vehicle_museum_open and vehicle_collection.size() > 0)
+    _button("Régler l'entrée du musée à 8 €", _set_museum_price.bind(8), vehicle_museum_open)
+    _button("Régler l'entrée du musée à 12 €", _set_museum_price.bind(12), vehicle_museum_open)
+    _button("Régler l'entrée du musée à 20 €", _set_museum_price.bind(20), vehicle_museum_open)
+    _button("Accueillir les visiteurs du musée", _museum_open_day, vehicle_museum_open)
+    _label("Collection : " + (", ".join(vehicle_collection) if not vehicle_collection.is_empty() else "Aucun véhicule"))
+    _title("BROCANTE, EXPERTISES ET ENCHÈRES")
+    _card("MON COMMERCE D'OBJETS", ("Brocante ouverte • expertise niveau %d" % appraisal_skill) if antique_shop_open else "Achète des objets sur les marchés, fais-les expertiser puis revends-les ou expose-les.")
+    if not antique_shop_open:
+        _button("Ouvrir ma brocante • 3 500 €", _open_antique_shop, age >= 18 and money >= 3500)
+    else:
+        _button("Visiter un marché aux puces • 80 €", _visit_flea_market, money >= 80)
+        _button("Expertiser un objet • 35 €", _appraise_item, money >= 35 and not flea_market_inventory.is_empty())
+        _button("Revendre un objet expertisé", _sell_antique, not flea_market_inventory.is_empty())
+        _button("Exposer mes objets dans la brocante", _display_antique, not flea_market_inventory.is_empty())
+        _button("Organiser une vente aux enchères", _run_auction, not flea_market_inventory.is_empty())
+        for lot in flea_market_inventory:
+            _label(str(lot.get("name", "Objet")) + " • achat " + str(lot.get("buy", 0)) + " € • estimation " + str(lot.get("value", 0)) + " € • " + str(lot.get("authenticity", "Non expertisé")))
     var properties := [
         {"name":"Studio cosy","category":"Appartements","price":85000,"rent":550,"rooms":"1 pièce • 28 m²","image":"res://assets/apartment.svg","description":"Un premier logement pratique en centre-ville."},
         {"name":"Appartement T3","category":"Appartements","price":165000,"rent":850,"rooms":"3 pièces • 68 m²","image":"res://assets/apartment.svg","description":"Un appartement lumineux avec balcon."},
@@ -663,6 +729,187 @@ func _assets_page() -> void:
         rent.pressed.connect(_property_action.bind(property, "rent"))
         actions.add_child(rent)
 
+
+
+func _adopt_pet(kind: String, cost: int) -> void:
+    if money < cost or age < 6: return
+    money -= cost
+    var names := ["Milo", "Nala", "Oscar", "Luna", "Ruby", "Toby", "Bella", "Simba"]
+    var pet_name: String = names[randi_range(0, names.size() - 1)]
+    pets.append({"name": pet_name, "kind": kind, "health": 100, "happiness": 75})
+    monthly_cost += 12 if kind == "Lapin" else (25 if kind == "Chat" else (45 if kind == "Chien" else 110))
+    _log("Tu as adopté " + pet_name + ", un(e) " + kind + ". Les frais d'entretien mensuels augmentent.")
+    _save_game()
+    _build_ui()
+
+func _care_pet(index: int) -> void:
+    if index < 0 or index >= pets.size() or money < 15: return
+    money -= 15
+    var pet: Dictionary = pets[index]
+    pet["health"] = min(100, int(pet.get("health", 100)) + 8)
+    pet["happiness"] = min(100, int(pet.get("happiness", 70)) + 18)
+    pets[index] = pet
+    _log("Tu as pris soin de " + str(pet.get("name", "ton animal")) + ".")
+    _save_game()
+    _build_ui()
+
+func _open_zoo() -> void:
+    if money < 150000 or age < 18 or zoo_open: return
+    money -= 150000
+    zoo_open = true
+    zoo_level = 1
+    _log("Tu as ouvert ton parc animalier. Il faudra financer les soins, les installations et les équipes.")
+    _save_game()
+    _build_ui()
+
+func _upgrade_zoo() -> void:
+    if not zoo_open or money < 75000: return
+    money -= 75000
+    zoo_level += 1
+    _log("Ton parc animalier s'agrandit et peut accueillir davantage de visiteurs.")
+    _save_game()
+    _build_ui()
+
+func _add_zoo_animal() -> void:
+    if not zoo_open or money < 8000 or zoo_animals.size() >= 30: return
+    money -= 8000
+    var species := ["Girafe", "Zèbre", "Lémurien", "Flamant rose", "Loutre", "Suricate", "Capybara", "Tortue géante"]
+    var animal: String = species[randi_range(0, species.size() - 1)]
+    zoo_animals.append(animal)
+    _log("Le zoo accueille un(e) " + animal + ". Les frais de soins et d'alimentation augmentent.")
+    _save_game()
+    _build_ui()
+
+func _zoo_open_day() -> void:
+    if not zoo_open: return
+    var visitors := randi_range(80, 180) * zoo_level
+    var revenue := visitors * 16
+    var costs := visitors * 5 + zoo_animals.size() * 180
+    money += revenue - costs
+    zoo_visitors += visitors
+    happiness = min(100, happiness + 3)
+    _log("Journée au zoo : %d visiteurs, recettes %d €, dépenses %d €, résultat %d €." % [visitors, revenue, costs, revenue - costs])
+    _save_game()
+    _build_ui()
+
+func _buy_collectible_vehicle(kind: String, cost: int) -> void:
+    if money < cost or age < 18: return
+    money -= cost
+    vehicle_collection.append(kind)
+    _log("Tu as acheté pour ta collection : " + kind + ".")
+    _save_game()
+    _build_ui()
+
+func _open_vehicle_museum() -> void:
+    if money < 25000 or vehicle_collection.is_empty() or vehicle_museum_open: return
+    money -= 25000
+    vehicle_museum_open = true
+    _log("Ton musée automobile ouvre ses portes. Tu peux fixer un tarif d'entrée.")
+    _save_game()
+    _build_ui()
+
+func _set_museum_price(price: int) -> void:
+    museum_ticket_price = price
+    _log("Le billet du musée coûte désormais " + str(price) + " €.")
+    _save_game()
+    _build_ui()
+
+func _museum_open_day() -> void:
+    if not vehicle_museum_open: return
+    var visitors := randi_range(15, 65) + vehicle_collection.size() * 12
+    var revenue := visitors * museum_ticket_price
+    var costs := visitors * 2 + vehicle_collection.size() * 35
+    money += revenue - costs
+    museum_visitors += visitors
+    _log("Musée automobile : %d visiteurs, recettes %d €, frais %d €, bénéfice %d €." % [visitors, revenue, costs, revenue - costs])
+    _save_game()
+    _build_ui()
+
+func _open_antique_shop() -> void:
+    if money < 3500 or age < 18 or antique_shop_open: return
+    money -= 3500
+    antique_shop_open = true
+    _log("Tu as ouvert ta brocante.")
+    _save_game()
+    _build_ui()
+
+func _visit_flea_market() -> void:
+    if money < 80 or not antique_shop_open: return
+    money -= 80
+    var objects := [
+        {"name":"Vase ancien","buy":35,"value":95,"authenticity":"À expertiser"},
+        {"name":"Montre vintage","buy":120,"value":260,"authenticity":"À expertiser"},
+        {"name":"Figurine de collection","buy":55,"value":180,"authenticity":"À expertiser"},
+        {"name":"Lampe rétro","buy":40,"value":110,"authenticity":"À expertiser"},
+        {"name":"Tableau ancien","buy":180,"value":520,"authenticity":"À expertiser"},
+        {"name":"Bibelot signé","buy":90,"value":350,"authenticity":"À expertiser"},
+        {"name":"Objet fantaisie","buy":25,"value":100,"authenticity":"À expertiser"}
+    ]
+    var item: Dictionary = objects[randi_range(0, objects.size() - 1)].duplicate(true)
+    if money < int(item.buy):
+        _log("Tu as repéré des objets au marché, mais tu n'as pas assez d'argent pour cet achat.")
+    else:
+        money -= int(item.buy)
+        flea_market_inventory.append(item)
+        _log("Tu as acheté " + str(item.name) + " à bas prix sur un marché aux puces.")
+    _save_game()
+    _build_ui()
+
+func _appraise_item() -> void:
+    if flea_market_inventory.is_empty() or money < 35: return
+    money -= 35
+    var index := -1
+    for i in range(flea_market_inventory.size()):
+        if str(flea_market_inventory[i].get("authenticity", "")) == "À expertiser":
+            index = i
+            break
+    if index == -1:
+        _log("Tous tes objets ont déjà été expertisés.")
+    else:
+        var item: Dictionary = flea_market_inventory[index]
+        var genuine_chance := 55 + appraisal_skill * 5
+        var genuine := randi_range(1, 100) <= genuine_chance
+        if genuine:
+            item["authenticity"] = "Authentique"
+            item["value"] = int(item.value * 1.25)
+        else:
+            item["authenticity"] = "Contrefaçon détectée"
+            item["value"] = int(item.buy * 0.35)
+        flea_market_inventory[index] = item
+        appraisal_skill += 1
+        _log("Expertise de " + str(item.name) + " : " + str(item.authenticity) + ". Valeur estimée : " + str(item.value) + " €.")
+    _save_game()
+    _build_ui()
+
+func _sell_antique() -> void:
+    if flea_market_inventory.is_empty(): return
+    var item: Dictionary = flea_market_inventory.pop_front()
+    var value := int(item.get("value", item.get("buy", 0)))
+    if str(item.get("authenticity", "")) == "À expertiser": value = int(value * 0.6)
+    money += value
+    _log("Tu as vendu " + str(item.get("name", "un objet")) + " pour " + str(value) + " €.")
+    _save_game()
+    _build_ui()
+
+func _display_antique() -> void:
+    if flea_market_inventory.is_empty(): return
+    var item: Dictionary = flea_market_inventory.pop_front()
+    _log("Tu exposes " + str(item.get("name", "un objet")) + " dans ta brocante. Il attire des curieux, mais reste dans ta collection.")
+    flea_market_inventory.append(item)
+    happiness = min(100, happiness + 2)
+    _save_game()
+    _build_ui()
+
+func _run_auction() -> void:
+    if flea_market_inventory.is_empty(): return
+    var item: Dictionary = flea_market_inventory.pop_front()
+    var value := int(item.get("value", item.get("buy", 0)))
+    var sale := int(value * randf_range(0.75, 1.65))
+    money += sale
+    auction_lots.append({"name": str(item.get("name", "Objet")), "sale": sale, "year": year})
+    _log("Vente aux enchères : " + str(item.get("name", "Objet")) + " adjugé pour " + str(sale) + " €.")
+    _save_game()
+    _build_ui()
 
 func _open_real_estate_agency() -> void:
     if age < 18 or money < 25000 or real_estate_agency:
@@ -1338,7 +1585,10 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
-        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties,
+        "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
+        "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -1388,7 +1638,21 @@ func _load_game() -> void:
         business_debt = int(parsed.get("business_debt", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
         owned_properties = parsed.get("owned_properties", [])
-        rental_properties = parsed.get("rental_properties", [])\n        real_estate_agency = bool(parsed.get("real_estate_agency", false))\n        property_manager = bool(parsed.get("property_manager", false))\n        agency_level = int(parsed.get("agency_level", 0))\n        legal_cases = parsed.get("legal_cases", [])
+        rental_properties = parsed.get("rental_properties", [])
+        pets = parsed.get("pets", [])
+        zoo_open = bool(parsed.get("zoo_open", false))
+        zoo_level = int(parsed.get("zoo_level", 0))
+        zoo_animals = parsed.get("zoo_animals", [])
+        zoo_visitors = int(parsed.get("zoo_visitors", 0))
+        vehicle_collection = parsed.get("vehicle_collection", [])
+        vehicle_museum_open = bool(parsed.get("vehicle_museum_open", false))
+        museum_ticket_price = int(parsed.get("museum_ticket_price", 12))
+        museum_visitors = int(parsed.get("museum_visitors", 0))
+        flea_market_inventory = parsed.get("flea_market_inventory", [])
+        antique_shop_open = bool(parsed.get("antique_shop_open", false))
+        auction_lots = parsed.get("auction_lots", [])
+        appraisal_skill = int(parsed.get("appraisal_skill", 0))
+        real_estate_agency = bool(parsed.get("real_estate_agency", false))\n        property_manager = bool(parsed.get("property_manager", false))\n        agency_level = int(parsed.get("agency_level", 0))\n        legal_cases = parsed.get("legal_cases", [])
         var saved_journal = parsed.get("journal", [])
         for entry in saved_journal:
             if entry is Dictionary:
