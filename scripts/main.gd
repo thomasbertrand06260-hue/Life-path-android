@@ -1655,7 +1655,10 @@ func _load_game() -> void:
         antique_shop_open = bool(parsed.get("antique_shop_open", false))
         auction_lots = parsed.get("auction_lots", [])
         appraisal_skill = int(parsed.get("appraisal_skill", 0))
-        real_estate_agency = bool(parsed.get("real_estate_agency", false))\n        property_manager = bool(parsed.get("property_manager", false))\n        agency_level = int(parsed.get("agency_level", 0))\n        legal_cases = parsed.get("legal_cases", [])
+        real_estate_agency = bool(parsed.get("real_estate_agency", false))
+        property_manager = bool(parsed.get("property_manager", false))
+        agency_level = int(parsed.get("agency_level", 0))
+        legal_cases = parsed.get("legal_cases", [])
         var saved_journal = parsed.get("journal", [])
         for entry in saved_journal:
             if entry is Dictionary:
