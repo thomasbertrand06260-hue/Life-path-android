@@ -38,6 +38,8 @@ var partner := "Célibataire"
 var children := 0
 var friends := 2
 var car := "Aucun véhicule"
+var property_filter := "Tous"
+var owned_properties: Array = []
 var business := ""
 var monthly_cost := 0
 var journal: Array = []
@@ -332,14 +334,116 @@ func _relations_page() -> void:
     _button("Se faire de nouveaux amis", _make_friend, age >= 5)
 
 func _assets_page() -> void:
-    _title("Logement et patrimoine")
-    _card("LOGEMENT", housing + "\nCharge mensuelle : %d €" % _housing_cost())
-    for item in HOUSING:
-        _button("Emménager : %s  • %d €/mois" % [item.name, item.cost], _choose_housing.bind(item), age >= 18 and money >= 0)
-    _card("VÉHICULE", car)
-    _button("Acheter une voiture d'occasion  • 4 500 €", _buy_car, age >= 18 and money >= 4500)
-    _button("Revendre mon véhicule  • +2 000 €", _sell_car, car != "Aucun véhicule")
-    _label("Le patrimoine et les charges seront pris en compte dans ton budget.")
+    _title("Logements et immobilier")
+    _label("Choisis ton futur logement : du studio au château. Chaque bien possède un prix d'achat et un loyer.")
+    var categories := ["Tous", "Appartements", "Maisons", "Villas", "Châteaux"]
+    var row := HBoxContainer.new()
+    page.add_child(row)
+    for category in categories:
+        var filter_button := Button.new()
+        filter_button.text = category
+        filter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        filter_button.custom_minimum_size.y = 42
+        filter_button.add_theme_font_size_override("font_size", 10)
+        filter_button.pressed.connect(func():
+            property_filter = category
+            _build_ui()
+        )
+        row.add_child(filter_button)
+    _card("MON LOGEMENT", housing + "\\nCharges mensuelles : " + str(monthly_cost) + " €")
+    _card("MES BIENS", str(owned_properties.size()) + " propriété(s) achetée(s)")
+    var properties := [
+        {"name":"Studio cosy","category":"Appartements","price":85000,"rent":550,"rooms":"1 pièce • 28 m²","image":"res://assets/apartment.svg","description":"Un premier logement pratique en centre-ville."},
+        {"name":"Appartement T3","category":"Appartements","price":165000,"rent":850,"rooms":"3 pièces • 68 m²","image":"res://assets/apartment.svg","description":"Un appartement lumineux avec balcon."},
+        {"name":"Maison familiale","category":"Maisons","price":295000,"rent":1350,"rooms":"5 pièces • 120 m²","image":"res://assets/house.svg","description":"Une maison avec jardin pour toute la famille."},
+        {"name":"Maison de campagne","category":"Maisons","price":385000,"rent":1650,"rooms":"6 pièces • 155 m²","image":"res://assets/house.svg","description":"Une grande maison au calme avec terrain."},
+        {"name":"Villa avec piscine","category":"Villas","price":620000,"rent":2900,"rooms":"6 pièces • 180 m²","image":"res://assets/villa.svg","description":"Une villa moderne avec piscine et jardin."},
+        {"name":"Villa de prestige","category":"Villas","price":1250000,"rent":5800,"rooms":"8 pièces • 310 m²","image":"res://assets/villa.svg","description":"Une propriété haut de gamme avec grandes terrasses."},
+        {"name":"Château du Val","category":"Châteaux","price":4500000,"rent":18000,"rooms":"15 pièces • 1 200 m²","image":"res://assets/castle.svg","description":"Un château historique avec parc arboré."},
+        {"name":"Domaine royal","category":"Châteaux","price":8900000,"rent":32000,"rooms":"24 pièces • 2 400 m²","image":"res://assets/castle.svg","description":"Un vaste domaine avec dépendances et jardins."}
+    ]
+    for property in properties:
+        if property_filter != "Tous" and property.category != property_filter:
+            continue
+        var panel := PanelContainer.new()
+        var style := StyleBoxFlat.new()
+        style.bg_color = Color("#192238")
+        style.set_corner_radius_all(14)
+        style.content_margin_left = 10
+        style.content_margin_right = 10
+        style.content_margin_top = 10
+        style.content_margin_bottom = 10
+        panel.add_theme_stylebox_override("panel", style)
+        page.add_child(panel)
+        var card_box := VBoxContainer.new()
+        card_box.add_theme_constant_override("separation", 7)
+        panel.add_child(card_box)
+        var picture := TextureRect.new()
+        picture.custom_minimum_size = Vector2(0, 145)
+        picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+        var texture = load(str(property.image))
+        if texture:
+            picture.texture = texture
+        card_box.add_child(picture)
+        var heading := Label.new()
+        heading.text = str(property.name)
+        heading.add_theme_font_size_override("font_size", 18)
+        heading.add_theme_color_override("font_color", Color("#d5c4ff"))
+        card_box.add_child(heading)
+        _property_card_label(card_box, str(property.rooms))
+        _property_card_label(card_box, str(property.description))
+        var price_label := Label.new()
+        price_label.text = "Achat : " + _money_text(int(property.price)) + " € • Location : " + _money_text(int(property.rent)) + " €/mois"
+        price_label.add_theme_color_override("font_color", Color("#8cf28a"))
+        card_box.add_child(price_label)
+        var actions := HBoxContainer.new()
+        card_box.add_child(actions)
+        var buy := Button.new()
+        buy.text = "Acheter"
+        buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        buy.custom_minimum_size.y = 44
+        buy.disabled = age < 18 or money < int(property.price)
+        buy.pressed.connect(_property_action.bind(property, "buy"))
+        actions.add_child(buy)
+        var rent := Button.new()
+        rent.text = "Louer"
+        rent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        rent.custom_minimum_size.y = 44
+        rent.disabled = age < 18 or money < int(property.rent)
+        rent.pressed.connect(_property_action.bind(property, "rent"))
+        actions.add_child(rent)
+
+func _property_card_label(parent: VBoxContainer, value: String) -> void:
+    var label := Label.new()
+    label.text = value
+    label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    label.add_theme_color_override("font_color", Color("#e0e4f2"))
+    parent.add_child(label)
+
+func _property_action(property: Dictionary, action: String) -> void:
+    var property_name := str(property.name)
+    if action == "buy":
+        var price := int(property.price)
+        if money >= price:
+            money -= price
+            owned_properties.append(property_name)
+            housing = property_name
+            monthly_cost = 0
+            _log("Tu as acheté " + property_name + " pour " + str(price) + " €.")
+        else:
+            _log("Tu n'as pas assez d'argent pour acheter " + property_name + ".")
+    else:
+        var rent_price := int(property.rent)
+        if money >= rent_price:
+            money -= rent_price
+            housing = property_name + " (location)"
+            monthly_cost = rent_price
+            _log("Tu as loué " + property_name + " pour " + str(rent_price) + " € par mois.")
+        else:
+            _log("Tu n'as pas assez d'argent pour payer le premier mois de location.")
+    _save_game()
+    _build_ui()
 
 func _journal_page() -> void:
     _title("Journal de ta vie")
@@ -626,7 +730,7 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
         "friends": friends, "car": car, "business": business,
-        "monthly_cost": monthly_cost, "journal": journal, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -662,6 +766,7 @@ func _load_game() -> void:
         car = str(parsed.get("car", "Aucun véhicule"))
         business = str(parsed.get("business", ""))
         monthly_cost = int(parsed.get("monthly_cost", 0))
+        owned_properties = parsed.get("owned_properties", [])
         var saved_journal = parsed.get("journal", [])
         for entry in saved_journal:
             if entry is Dictionary:
