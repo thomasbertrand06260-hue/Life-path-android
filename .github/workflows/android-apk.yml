@@ -23,11 +23,6 @@ jobs:
       - name: Prepare output folder
         run: mkdir -p build
 
-      - name: Install Android build template
-        run: |
-          GODOT="$(find "$HOME/.local/share/godot/godot_executable" -maxdepth 1 -type f -name 'Godot_*' | head -n 1)"
-          "$GODOT" --headless --path . --install-android-build-template
-
       - name: Export Android APK with Godot
         uses: firebelley/godot-export@v8.0.0
         with:
