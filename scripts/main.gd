@@ -25,6 +25,10 @@ var job := "Aucun"
 var salary := 0
 var housing := "Chez la famille"
 var character_name := "Alex"
+var character_gender := "Garçon"
+var birthplace := "France"
+var family_background := "Famille modeste"
+var character_created := false
 var education := 0
 var health := 100
 var happiness := 75
@@ -42,7 +46,105 @@ var page: VBoxContainer
 
 func _ready() -> void:
     _load_game()
-    _build_ui()
+    if character_created:
+        _build_ui()
+    else:
+        _build_creation_screen()
+
+
+func _build_creation_screen() -> void:
+    for child in get_children():
+        child.queue_free()
+    var bg := ColorRect.new()
+    bg.color = Color("#080d19")
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(bg)
+    var scroll := ScrollContainer.new()
+    scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scroll.offset_left = 18
+    scroll.offset_top = 18
+    scroll.offset_right = -18
+    scroll.offset_bottom = -18
+    add_child(scroll)
+    var box := VBoxContainer.new()
+    box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    box.add_theme_constant_override("separation", 12)
+    scroll.add_child(box)
+    var title := Label.new()
+    title.text = "LIFE PATH — CRÉATION DU PERSONNAGE"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title.add_theme_font_size_override("font_size", 25)
+    title.add_theme_color_override("font_color", Color("#b9a2ff"))
+    box.add_child(title)
+    _creation_label(box, "Prénom")
+    var name_input := LineEdit.new()
+    name_input.placeholder_text = "Choisis un prénom"
+    name_input.custom_minimum_size.y = 48
+    box.add_child(name_input)
+    _creation_label(box, "Sexe")
+    var gender := OptionButton.new()
+    for value in ["Garçon", "Fille", "Personnalisé"]:
+        gender.add_item(value)
+    gender.custom_minimum_size.y = 48
+    box.add_child(gender)
+    _creation_label(box, "Lieu de naissance")
+    var place := OptionButton.new()
+    for value in ["France", "Belgique", "Suisse", "Canada", "Espagne", "Italie", "Autre pays"]:
+        place.add_item(value)
+    place.custom_minimum_size.y = 48
+    box.add_child(place)
+    _creation_label(box, "Milieu familial")
+    var family := OptionButton.new()
+    for value in ["Famille modeste", "Famille moyenne", "Famille aisée", "Famille très aisée"]:
+        family.add_item(value)
+    family.custom_minimum_size.y = 48
+    box.add_child(family)
+    var note := Label.new()
+    note.text = "Tu commenceras à la naissance, à 0 an. Tu feras avancer les années quand tu le décideras."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    box.add_child(note)
+    var start := Button.new()
+    start.text = "COMMENCER MA VIE"
+    start.custom_minimum_size.y = 56
+    start.pressed.connect(func():
+        character_name = name_input.text.strip_edges()
+        if character_name == "":
+            character_name = "Alex"
+        character_gender = gender.get_item_text(gender.selected)
+        birthplace = place.get_item_text(place.selected)
+        family_background = family.get_item_text(family.selected)
+        age = 0
+        year = 2026
+        money = 0
+        job = "Aucun"
+        salary = 0
+        housing = "Chez la famille"
+        education = 0
+        health = 100
+        happiness = 75
+        energy = 100
+        relationship = 50
+        partner = "Célibataire"
+        children = 0
+        friends = 0
+        car = "Aucun véhicule"
+        business = ""
+        monthly_cost = 0
+        journal.clear()
+        character_created = true
+        _log("Tu es né(e) en " + birthplace + " dans une " + family_background.to_lower() + ". Ton histoire commence.")
+        _save_game()
+        _build_ui()
+    )
+    box.add_child(start)
+
+func _creation_label(parent: VBoxContainer, value: String) -> void:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_size_override("font_size", 16)
+    label.add_theme_color_override("font_color", Color("#b9a2ff"))
+    parent.add_child(label)
 
 func _build_ui() -> void:
     for child in get_children():
@@ -524,7 +626,7 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "children": children,
         "friends": friends, "car": car, "business": business,
-        "monthly_cost": monthly_cost, "journal": journal
+        "monthly_cost": monthly_cost, "journal": journal, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -545,6 +647,10 @@ func _load_game() -> void:
         salary = int(parsed.get("salary", 0))
         housing = str(parsed.get("housing", "Chez la famille"))
         character_name = str(parsed.get("character_name", "Alex"))
+        character_gender = str(parsed.get("character_gender", "Garçon"))
+        birthplace = str(parsed.get("birthplace", "France"))
+        family_background = str(parsed.get("family_background", "Famille modeste"))
+        character_created = bool(parsed.get("character_created", true))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
