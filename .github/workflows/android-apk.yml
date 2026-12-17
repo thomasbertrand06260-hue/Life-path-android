@@ -67,6 +67,7 @@ jobs:
         run: |
           test -s build/LIFE-PATH-debug.apk
           file build/LIFE-PATH-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
