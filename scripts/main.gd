@@ -894,6 +894,16 @@ func _live_year() -> void:
                 managed["arrears"] = max(0, int(managed.get("arrears", 0)) - int(managed.get("rent", 0)))
                 managed["status"] = "Gestionnaire : relance effectuée"
             rental_properties[rental_index] = managed
+    if mafia_rank != "Aucun" and mafia_rank != "Ancien membre":
+        if mafia_heat >= 70 and randi_range(1, 100) <= 25:
+            mafia_heat = max(0, mafia_heat - 20)
+            mafia_respect = max(0, mafia_respect - 8)
+            money = max(0, money - 1500)
+            _log("Événement judiciaire : ton personnage est arrêté dans cette histoire fictive. Tu perds du temps, de l'argent et une partie de ton influence.")
+        elif randi_range(1, 100) <= 20:
+            mafia_respect = min(100, mafia_respect + 5)
+            _log("Une intrigue narrative renforce ta réputation dans l'organisation.")
+        _update_mafia_rank()
     var salary_before := salary
     if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
         salary = int(round(salary * 1.05))
