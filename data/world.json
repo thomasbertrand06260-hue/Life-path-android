@@ -1,0 +1,9 @@
+{
+  "world_id":"life_path_world_01",
+  "name":"Monde LIFE PATH",
+  "mode":"asynchronous_social_simulation",
+  "time_model":"player_advanced_year",
+  "starting_country":"France",
+  "initial_year":2026,
+  "locations":["Maison familiale","École","Collège","Lycée","Université","Garage","Commerce","Restaurant","Parc","Hôpital","Entreprise"]
+}
