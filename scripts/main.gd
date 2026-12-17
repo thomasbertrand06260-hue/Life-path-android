@@ -734,6 +734,13 @@ func _tenant_action(index: int, action: String) -> void:
             tenant["arrears"] = int(tenant.get("arrears", 0)) + rent_due
             tenant["missed_payments"] = int(tenant.get("missed_payments", 0)) + 1
             tenant["status"] = "Loyer impayé"
+            if int(tenant.get("missed_payments", 0)) >= 3:
+                var already_open := false
+                for existing_case in legal_cases:
+                    if str(existing_case.get("property", "")) == str(tenant.get("name", "")):
+                        already_open = true
+                if not already_open:
+                    legal_cases.append({"tenant_name": str(tenant.get("tenant_name", "")), "property": str(tenant.get("name", "")), "stage": "Impayés"})
             _log(str(tenant["tenant_name"]) + " n'a pas payé. Impayés cumulés : " + _money_text(int(tenant["arrears"])) + " €.")
     elif action == "talk":
         if randi_range(1, 100) <= 70:
