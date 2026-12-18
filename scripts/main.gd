@@ -150,6 +150,9 @@ var city_housing_index := 100
 var insurance_level := 0
 var tab := "Accueil"
 var page: VBoxContainer
+var event_choice_selected := -1
+var year_report_pending := false
+var year_report_text := ""
 
 func _ready() -> void:
     _load_game()
@@ -264,16 +267,16 @@ func _build_ui() -> void:
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_theme_constant_override("separation", 6)
-    root.add_theme_constant_override("margin_left", 10)
-    root.add_theme_constant_override("margin_right", 10)
+    root.add_theme_constant_override("margin_left", 12)
+    root.add_theme_constant_override("margin_right", 12)
     root.add_theme_constant_override("margin_top", 8)
     root.add_theme_constant_override("margin_bottom", 8)
     add_child(root)
     var header := HBoxContainer.new()
     root.add_child(header)
     var brand := Label.new()
-    brand.text = "LIFE PATH"
-    brand.add_theme_font_size_override("font_size", 23)
+    brand.text = "◆ LIFE PATH"
+    brand.add_theme_font_size_override("font_size", 25)
     brand.add_theme_color_override("font_color", Color("#b9a2ff"))
     header.add_child(brand)
     var spacer := Control.new()
@@ -282,7 +285,31 @@ func _build_ui() -> void:
     var date := Label.new()
     date.text = str(year) + " • " + str(age) + " ans"
     date.add_theme_color_override("font_color", Color("#d5d9e8"))
+    date.add_theme_font_size_override("font_size", 15)
     header.add_child(date)
+    var subnav := HBoxContainer.new()
+    subnav.add_theme_constant_override("separation", 5)
+    root.add_child(subnav)
+    var subitems: Array = []
+    if tab in ["Activités", "Études", "Relations"]:
+        subitems = ["Activités", "Études", "Relations"]
+    elif tab in ["Carrière", "Finances"]:
+        subitems = ["Carrière", "Finances"]
+    elif tab in ["Patrimoine", "Monde"]:
+        subitems = ["Patrimoine", "Monde"]
+    elif tab == "Accueil":
+        subitems = ["Accueil", "Journal"]
+    else:
+        subitems = ["Journal", "Accueil"]
+    for item in subitems:
+        var sub := Button.new()
+        sub.text = str(item)
+        sub.custom_minimum_size = Vector2(0, 44)
+        sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        sub.add_theme_font_size_override("font_size", 13)
+        sub.modulate = Color("#c7b9ff") if tab == item else Color("#dce2f5")
+        sub.pressed.connect(_go_to.bind(str(item)))
+        subnav.add_child(sub)
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -290,7 +317,7 @@ func _build_ui() -> void:
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 8)
+    page.add_theme_constant_override("separation", 10)
     scroll.add_child(page)
     match tab:
         "Accueil": _home_page()
@@ -306,7 +333,7 @@ func _build_ui() -> void:
     var nav_panel := PanelContainer.new()
     var nav_style := StyleBoxFlat.new()
     nav_style.bg_color = Color("#111a2b")
-    nav_style.set_corner_radius_all(12)
+    nav_style.set_corner_radius_all(14)
     nav_style.content_margin_left = 5
     nav_style.content_margin_right = 5
     nav_style.content_margin_top = 5
@@ -314,19 +341,116 @@ func _build_ui() -> void:
     nav_panel.add_theme_stylebox_override("panel", nav_style)
     root.add_child(nav_panel)
     var nav := GridContainer.new()
-    nav.columns = 3
+    nav.columns = 5
     nav.add_theme_constant_override("h_separation", 4)
-    nav.add_theme_constant_override("v_separation", 4)
     nav_panel.add_child(nav)
-    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Monde","Journal"]:
+    var groups := [
+        {"label":"⌂\\nAccueil","tab":"Accueil"},
+        {"label":"♥\\nVie","tab":"Activités"},
+        {"label":"★\\nTravail","tab":"Carrière"},
+        {"label":"◆\\nBiens","tab":"Patrimoine"},
+        {"label":"☰\\nJournal","tab":"Journal"}
+    ]
+    for item in groups:
         var b := Button.new()
-        b.text = item
-        b.custom_minimum_size = Vector2(0, 42)
+        b.text = str(item.label)
+        b.custom_minimum_size = Vector2(0, 58)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 11)
-        b.modulate = Color("#c7b9ff") if tab == item else Color.WHITE
-        b.pressed.connect(_go_to.bind(item))
+        b.add_theme_font_size_override("font_size", 12)
+        b.modulate = Color("#c7b9ff") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
+        b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
+    if not active_world_event.is_empty():
+        _show_world_event_modal(root)
+    elif year_report_pending:
+        _show_year_report_modal(root)
+
+func _go_to_group(destination: String) -> void:
+    _go_to(destination)
+
+func _show_modal_panel(root: VBoxContainer, heading: String, description: String) -> VBoxContainer:
+    var shade := ColorRect.new()
+    shade.color = Color(0.01, 0.02, 0.05, 0.88)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(shade)
+    shade.z_index = 20
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.z_index = 21
+    root.add_child(center)
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(320, 0)
+    panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#17243a")
+    style.set_corner_radius_all(18)
+    style.content_margin_left = 18
+    style.content_margin_right = 18
+    style.content_margin_top = 18
+    style.content_margin_bottom = 18
+    panel.add_theme_stylebox_override("panel", style)
+    center.add_child(panel)
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 12)
+    panel.add_child(box)
+    var title_label := Label.new()
+    title_label.text = heading
+    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title_label.add_theme_font_size_override("font_size", 21)
+    title_label.add_theme_color_override("font_color", Color("#c7b9ff"))
+    box.add_child(title_label)
+    var body_label := Label.new()
+    body_label.text = description
+    body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    body_label.add_theme_font_size_override("font_size", 16)
+    box.add_child(body_label)
+    return box
+
+func _show_world_event_modal(root: VBoxContainer) -> void:
+    var box := _show_modal_panel(root, "ÉVÉNEMENT • " + str(active_world_event.get("title", "Décision")), str(active_world_event.get("description", "")) + "\\n\\nChoisis une réponse, puis valide en bas.")
+    var first := Button.new()
+    first.text = str(active_world_event.get("a", "Choix 1"))
+    first.custom_minimum_size.y = 50
+    first.add_theme_font_size_override("font_size", 15)
+    first.modulate = Color("#c7b9ff") if event_choice_selected == 0 else Color.WHITE
+    first.pressed.connect(func():
+        event_choice_selected = 0
+        _build_ui()
+    )
+    box.add_child(first)
+    var second := Button.new()
+    second.text = str(active_world_event.get("b", "Choix 2"))
+    second.custom_minimum_size.y = 50
+    second.add_theme_font_size_override("font_size", 15)
+    second.modulate = Color("#c7b9ff") if event_choice_selected == 1 else Color.WHITE
+    second.pressed.connect(func():
+        event_choice_selected = 1
+        _build_ui()
+    )
+    box.add_child(second)
+    var confirm := Button.new()
+    confirm.text = "VALIDER MA DÉCISION"
+    confirm.custom_minimum_size.y = 54
+    confirm.disabled = event_choice_selected < 0
+    confirm.add_theme_font_size_override("font_size", 16)
+    confirm.pressed.connect(func(): _choose_world_event(event_choice_selected))
+    box.add_child(confirm)
+
+func _show_year_report_modal(root: VBoxContainer) -> void:
+    var box := _show_modal_panel(root, "BILAN DE TON ANNÉE", year_report_text + "\\n\\nPrends connaissance de ce bilan avant de continuer.")
+    var confirm := Button.new()
+    confirm.text = "J'AI LU • CONTINUER"
+    confirm.custom_minimum_size.y = 54
+    confirm.add_theme_font_size_override("font_size", 16)
+    confirm.pressed.connect(func():
+        year_report_pending = false
+        year_report_text = ""
+        _save_game()
+        _build_ui()
+    )
+    box.add_child(confirm)
 
 func _go_to(destination: String) -> void:
     tab = destination
