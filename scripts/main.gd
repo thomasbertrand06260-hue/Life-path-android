@@ -98,6 +98,9 @@ var education := 0
 var health := 100
 var happiness := 75
 var energy := 100
+var nutrition := 75
+var hygiene := 80
+var social_need := 60
 var relationship := 50
 var partner := "Célibataire"
 var partner_name := ""
@@ -622,6 +625,7 @@ func _home_page() -> void:
     _title("Ta vie, ton histoire")
     _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
+    _card("BESOINS QUOTIDIENS", "Alimentation : %d/100\nHygiène : %d/100\nVie sociale : %d/100" % [nutrition, hygiene, social_need])
     _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
     _button("⏩ Faire avancer d'une année", _live_year)
     _card("🌍 ACTUALITÉS DU MONDE — " + str(year), latest_world_news + "\nÉconomie mondiale : %d/100 • Inflation : %.1f%% • Technologie : niveau %d" % [world_economy, world_inflation, world_tech])
@@ -631,7 +635,12 @@ func _home_page() -> void:
 
 func _activities_page() -> void:
     _title("Activités et quotidien")
-    _label("Tes choix influencent ton énergie, ton bonheur et ta santé.")
+    _label("Tes choix influencent ton énergie, ton bonheur, ta santé et tes besoins.")
+    _card("TON QUOTIDIEN", "Satiété : %d/100\nHygiène : %d/100\nBesoin de contacts : %d/100" % [nutrition, hygiene, social_need])
+    _button("🥪 Préparer un repas • 8 €", _daily_meal, money >= 8)
+    _button("🚿 Se laver et prendre soin de soi • gratuit", _daily_hygiene)
+    _button("💬 Passer du temps avec ses proches • gratuit", _daily_social)
+    _button("🛌 Faire une vraie nuit de repos", _daily_sleep)
     _button("🏃 Faire du sport  • énergie -15, santé +5", func(): _activity("Sport", -15, 5, 5))
     _button("📚 Lire et apprendre  • énergie -10, études +1", _read_book)
     _button("🎮 Se divertir  • énergie -5, bonheur +12", func(): _activity("Moment de détente", -5, 0, 12))
@@ -1657,6 +1666,20 @@ func _live_year() -> void:
             mafia_respect = min(100, mafia_respect + 5)
             _log("Une intrigue narrative renforce ta réputation dans l'organisation.")
         _update_mafia_rank()
+    nutrition = max(0, nutrition - 28)
+    hygiene = max(0, hygiene - 22)
+    social_need = max(0, social_need - 14)
+    if nutrition < 20:
+        health = max(0, health - 8)
+        happiness = max(0, happiness - 5)
+        _log("Tu as trop négligé ton alimentation cette année. Ta santé et ton moral en souffrent.")
+    if hygiene < 20:
+        health = max(0, health - 4)
+        _log("Tu as négligé ton hygiène et ton bien-être. Ta santé en pâtit.")
+    if social_need < 20:
+        happiness = max(0, happiness - 7)
+        relationship = max(0, relationship - 4)
+        _log("Tu as manqué de contacts sociaux cette année. Tu te sens isolé(e).")
     var salary_before := salary
     if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
         salary = int(round(salary * 1.05))
@@ -1686,6 +1709,45 @@ func _live_year() -> void:
     year_report_pending = true
     _save_game()
     _build_ui()
+
+func _daily_meal() -> void:
+    if money < 8:
+        _log("Tu n'as pas assez d'argent pour acheter de quoi préparer un repas.")
+        _save_game()
+        _build_ui()
+        return
+    money -= 8
+    nutrition = clampi(nutrition + 38, 0, 100)
+    happiness = clampi(happiness + 2, 0, 100)
+    _log("Tu as préparé un repas équilibré. Satiété +38, dépenses : 8 €.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_hygiene() -> void:
+    hygiene = clampi(hygiene + 40, 0, 100)
+    happiness = clampi(happiness + 2, 0, 100)
+    _log("Tu as pris une douche et soigné ton hygiène. Tu te sens mieux.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_social() -> void:
+    social_need = clampi(social_need + 35, 0, 100)
+    happiness = clampi(happiness + 5, 0, 100)
+    relationship = clampi(relationship + 2, 0, 100)
+    _log("Tu as pris du temps pour discuter avec tes proches.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_sleep() -> void:
+    energy = clampi(energy + 35, 0, 100)
+    health = clampi(health + 1, 0, 100)
+    _log("Tu as pris le temps de bien dormir. Ton énergie remonte.")
+    _save_game()
+    _build_ui()
+
 
 func _activity(label: String, energy_change: int, health_change: int, happiness_change: int) -> void:
     energy = clampi(energy + energy_change, 0, 100)
@@ -2079,7 +2141,7 @@ func _save_game() -> void:
     var data := {
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "housing": housing, "character_name": character_name, "education": education,
-        "health": health, "happiness": happiness, "energy": energy,
+        "health": health, "happiness": happiness, "energy": energy, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
@@ -2122,6 +2184,9 @@ func _load_game() -> void:
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
         energy = int(parsed.get("energy", 100))
+        nutrition = clampi(int(parsed.get("nutrition", 75)), 0, 100)
+        hygiene = clampi(int(parsed.get("hygiene", 80)), 0, 100)
+        social_need = clampi(int(parsed.get("social_need", 60)), 0, 100)
         relationship = int(parsed.get("relationship", 50))
         partner = str(parsed.get("partner", "Célibataire"))
         partner_name = str(parsed.get("partner_name", ""))
