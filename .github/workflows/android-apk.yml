@@ -68,6 +68,10 @@ jobs:
             exit 1
           fi
 
+      - name: Run gameplay regression tests
+        run: |
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --script res://tests/gameplay_smoke_test.gd
+
       - name: Export Android APK
         run: |
           mkdir -p build
