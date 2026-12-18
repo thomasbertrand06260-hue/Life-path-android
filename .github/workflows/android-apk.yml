@@ -3,6 +3,8 @@ name: Build LIFE PATH Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [ "main", "master", "ui/**" ]
+  pull_request:
     branches: [ "main", "master" ]
 
 permissions:
@@ -67,6 +69,19 @@ jobs:
             echo "Startup smoke test detected runtime errors."
             exit 1
           fi
+
+      - name: Disable release signing for debug build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          text = path.read_text()
+          text = text.replace('keystore/release="build/life-path-release.keystore"', 'keystore/release=""')
+          text = text.replace('keystore/release_user=""', 'keystore/release_user=""')
+          text = text.replace('keystore/release_password=""', 'keystore/release_password=""')
+          text = text.replace('package/signed=false', 'package/signed=true')
+          path.write_text(text)
+          PY
 
       - name: Export Android APK
         run: |

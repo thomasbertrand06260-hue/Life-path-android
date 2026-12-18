@@ -1,6 +1,9 @@
 extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
+const APP_VERSION := "2.1.0"
+const LATEST_RELEASE_API := "https://api.github.com/repos/thomasbertrand06260-hue/Life-path-android/releases/latest"
+const RELEASES_PAGE := "https://github.com/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const JOBS := [
     {"name":"Vendeur","min_age":16,"salary":1650,"study":0,"field":"Commerce"},
     {"name":"Caissier","min_age":16,"salary":1580,"study":0,"field":"Commerce"},
@@ -84,6 +87,13 @@ var salary := 0
 var housing := "Chez la famille"
 var character_name := "Alex"
 var character_gender := "Garçon"
+var character_skin := "Clair"
+var character_hair_style := "Court"
+var character_hair_color := "Brun"
+var character_eye_color := "Marron"
+var character_body_type := "Moyenne"
+var character_clothing_style := "Décontracté"
+var character_accessory := "Aucun"
 var birthplace := "France"
 var family_background := "Famille modeste"
 var character_created := false
@@ -91,6 +101,9 @@ var education := 0
 var health := 100
 var happiness := 75
 var energy := 100
+var nutrition := 75
+var hygiene := 80
+var social_need := 60
 var relationship := 50
 var partner := "Célibataire"
 var partner_name := ""
@@ -153,12 +166,15 @@ var page: VBoxContainer
 var event_choice_selected := -1
 var year_report_pending := false
 var year_report_text := ""
+var _action_locked := false
+var _update_request_active := false
 
 func _ready() -> void:
     _load_game()
     _ensure_world()
     if character_created:
         _build_ui()
+        _check_for_updates(false)
     else:
         _build_creation_screen()
 
@@ -211,6 +227,13 @@ func _build_creation_screen() -> void:
         family.add_item(value)
     family.custom_minimum_size.y = 48
     box.add_child(family)
+    var skin_option := _make_option(box, "Teint de peau", ["Clair", "Beige", "Mat", "Foncé"], character_skin)
+    var hair_option := _make_option(box, "Coiffure", ["Très court", "Court", "Mi-long", "Long", "Bouclé", "Crépu", "Rasé"], character_hair_style)
+    var hair_color_option := _make_option(box, "Couleur des cheveux", ["Noir", "Brun", "Châtain", "Blond", "Roux", "Gris", "Blanc", "Coloré"], character_hair_color)
+    var eye_option := _make_option(box, "Couleur des yeux", ["Marron", "Bleu", "Vert", "Noisette", "Gris"], character_eye_color)
+    var body_option := _make_option(box, "Morphologie", ["Fine", "Mince", "Moyenne", "Sportive", "Forte"], character_body_type)
+    var clothes_option := _make_option(box, "Style vestimentaire", ["Décontracté", "Élégant", "Sportif", "Urbain", "Alternatif"], character_clothing_style)
+    var accessory_option := _make_option(box, "Accessoire", ["Aucun", "Lunettes", "Boucles d'oreilles", "Casquette", "Chapeau"], character_accessory)
     var note := Label.new()
     note.text = "Tu commenceras à la naissance, à 0 an. Tu feras avancer les années quand tu le décideras."
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -225,6 +248,13 @@ func _build_creation_screen() -> void:
         character_gender = gender.get_item_text(gender.selected)
         birthplace = place.get_item_text(place.selected)
         family_background = family.get_item_text(family.selected)
+        character_skin = skin_option.get_item_text(skin_option.selected)
+        character_hair_style = hair_option.get_item_text(hair_option.selected)
+        character_hair_color = hair_color_option.get_item_text(hair_color_option.selected)
+        character_eye_color = eye_option.get_item_text(eye_option.selected)
+        character_body_type = body_option.get_item_text(body_option.selected)
+        character_clothing_style = clothes_option.get_item_text(clothes_option.selected)
+        character_accessory = accessory_option.get_item_text(accessory_option.selected)
         age = 0
         year = 2026
         money = 0
@@ -257,6 +287,53 @@ func _creation_label(parent: VBoxContainer, value: String) -> void:
     label.add_theme_color_override("font_color", Color("#b9a2ff"))
     parent.add_child(label)
 
+
+func _make_option(parent: VBoxContainer, label_text: String, choices: Array, selected_value: String) -> OptionButton:
+    _creation_label(parent, label_text)
+    var option := OptionButton.new()
+    option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    option.custom_minimum_size.y = 48
+    var selected_index := 0
+    for i in range(choices.size()):
+        option.add_item(str(choices[i]))
+        if str(choices[i]) == selected_value:
+            selected_index = i
+    option.select(selected_index)
+    parent.add_child(option)
+    return option
+
+
+func _customize_character() -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "Personnaliser mon personnage"
+    dialog.ok_button_text = "Enregistrer"
+    dialog.cancel_button_text = "Annuler"
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 8)
+    dialog.add_child(content)
+    var skin_option := _make_option(content, "Teint de peau", ["Clair", "Beige", "Mat", "Foncé"], character_skin)
+    var hair_option := _make_option(content, "Coiffure", ["Très court", "Court", "Mi-long", "Long", "Bouclé", "Crépu", "Rasé"], character_hair_style)
+    var hair_color_option := _make_option(content, "Couleur des cheveux", ["Noir", "Brun", "Châtain", "Blond", "Roux", "Gris", "Blanc", "Coloré"], character_hair_color)
+    var eye_option := _make_option(content, "Couleur des yeux", ["Marron", "Bleu", "Vert", "Noisette", "Gris"], character_eye_color)
+    var body_option := _make_option(content, "Morphologie", ["Fine", "Mince", "Moyenne", "Sportive", "Forte"], character_body_type)
+    var clothes_option := _make_option(content, "Style vestimentaire", ["Décontracté", "Élégant", "Sportif", "Urbain", "Alternatif"], character_clothing_style)
+    var accessory_option := _make_option(content, "Accessoire", ["Aucun", "Lunettes", "Boucles d'oreilles", "Casquette", "Chapeau"], character_accessory)
+    dialog.confirmed.connect(func():
+        character_skin = skin_option.get_item_text(skin_option.selected)
+        character_hair_style = hair_option.get_item_text(hair_option.selected)
+        character_hair_color = hair_color_option.get_item_text(hair_color_option.selected)
+        character_eye_color = eye_option.get_item_text(eye_option.selected)
+        character_body_type = body_option.get_item_text(body_option.selected)
+        character_clothing_style = clothes_option.get_item_text(clothes_option.selected)
+        character_accessory = accessory_option.get_item_text(accessory_option.selected)
+        _log("Tu as changé ton apparence et ton style.")
+        _save_game()
+        _build_ui()
+    )
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(420, 640))
+
+
 func _build_ui() -> void:
     for child in get_children():
         child.queue_free()
@@ -287,6 +364,12 @@ func _build_ui() -> void:
     date.add_theme_color_override("font_color", Color("#d5d9e8"))
     date.add_theme_font_size_override("font_size", 15)
     header.add_child(date)
+    var update_button := Button.new()
+    update_button.text = "MAJ"
+    update_button.custom_minimum_size = Vector2(58, 38)
+    update_button.add_theme_font_size_override("font_size", 13)
+    update_button.pressed.connect(_check_for_updates.bind(true))
+    header.add_child(update_button)
     var subnav := HBoxContainer.new()
     subnav.add_theme_constant_override("separation", 5)
     root.add_child(subnav)
@@ -317,7 +400,7 @@ func _build_ui() -> void:
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 10)
+    page.add_theme_constant_override("separation", 13)
     scroll.add_child(page)
     match tab:
         "Accueil": _home_page()
@@ -354,9 +437,9 @@ func _build_ui() -> void:
     for item in groups:
         var b := Button.new()
         b.text = str(item.label)
-        b.custom_minimum_size = Vector2(0, 58)
+        b.custom_minimum_size = Vector2(0, 64)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 12)
+        b.add_theme_font_size_override("font_size", 13)
         b.modulate = Color("#c7b9ff") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
@@ -506,24 +589,69 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     var b := Button.new()
     b.text = caption
     b.disabled = not enabled
-    b.custom_minimum_size.y = 48
+    b.custom_minimum_size = Vector2(0, 54)
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    b.pressed.connect(action)
+    b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    b.add_theme_font_size_override("font_size", 15)
+    b.add_theme_color_override("font_color", Color("#f0f2fa"))
+    b.add_theme_color_override("font_hover_color", Color("#ffffff"))
+    b.add_theme_color_override("font_pressed_color", Color("#d8ccff"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#202d47")
+    normal.border_color = Color("#344365")
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    normal.content_margin_top = 9
+    normal.content_margin_bottom = 9
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("#2a3a5b")
+    hover.border_color = Color("#8f7bd1")
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("#39466b")
+    var disabled_style := normal.duplicate() as StyleBoxFlat
+    disabled_style.bg_color = Color("#151e30")
+    disabled_style.border_color = Color("#252f45")
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("hover", hover)
+    b.add_theme_stylebox_override("pressed", pressed)
+    b.add_theme_stylebox_override("disabled", disabled_style)
+    b.pressed.connect(_run_action_once.bind(action))
     page.add_child(b)
+
+
+func _run_action_once(action: Callable) -> void:
+    if _action_locked or not action.is_valid():
+        return
+    _action_locked = true
+    action.call()
+    call_deferred("_unlock_actions")
+
+
+func _unlock_actions() -> void:
+    _action_locked = false
 
 func _home_page() -> void:
     _title("Ta vie, ton histoire")
-    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s" % [age, year, education, job, housing])
+    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
+    _card("BESOINS QUOTIDIENS", "Alimentation : %d/100\nHygiène : %d/100\nVie sociale : %d/100" % [nutrition, hygiene, social_need])
     _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
     _button("⏩ Faire avancer d'une année", _live_year)
     _card("🌍 ACTUALITÉS DU MONDE — " + str(year), latest_world_news + "\nÉconomie mondiale : %d/100 • Inflation : %.1f%% • Technologie : niveau %d" % [world_economy, world_inflation, world_tech])
-    _button("Créer / modifier mon prénom", _change_name)
+    _button("Personnaliser mon apparence et mon style", _customize_character)
+    _button("Modifier mon prénom", _change_name)
     _label("Conseil : explore les rubriques pour construire ta vie.")
 
 func _activities_page() -> void:
     _title("Activités et quotidien")
-    _label("Tes choix influencent ton énergie, ton bonheur et ta santé.")
+    _label("Tes choix influencent ton énergie, ton bonheur, ta santé et tes besoins.")
+    _card("TON QUOTIDIEN", "Satiété : %d/100\nHygiène : %d/100\nBesoin de contacts : %d/100" % [nutrition, hygiene, social_need])
+    _button("🥪 Préparer un repas • 8 €", _daily_meal, money >= 8)
+    _button("🚿 Se laver et prendre soin de soi • gratuit", _daily_hygiene)
+    _button("💬 Passer du temps avec ses proches • gratuit", _daily_social)
+    _button("🛌 Faire une vraie nuit de repos", _daily_sleep)
     _button("🏃 Faire du sport  • énergie -15, santé +5", func(): _activity("Sport", -15, 5, 5))
     _button("📚 Lire et apprendre  • énergie -10, études +1", _read_book)
     _button("🎮 Se divertir  • énergie -5, bonheur +12", func(): _activity("Moment de détente", -5, 0, 12))
@@ -562,7 +690,10 @@ func _career_page() -> void:
     _title("Travail, métiers et entreprises")
     _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
     _title("EMPLOIS SALARIÉS")
-    _label("%d métiers disponibles. Choisis un secteur pour faciliter la recherche." % JOBS.size())
+    if age < 16:
+        _card("PAS ENCORE L’ÂGE DE TRAVAILLER", "À %d ans, tu es encore à l’école. Les premiers emplois salariés seront accessibles à partir de 16 ans dans le jeu. Tu peux étudier, jouer et développer tes compétences." % age)
+    else:
+        _label("%d métiers disponibles. Choisis un secteur pour faciliter la recherche." % JOBS.size())
     var fields := ["Tous"]
     for item in JOBS:
         var field_name := str(item.field)
@@ -582,8 +713,8 @@ func _career_page() -> void:
         if career_field_filter != "Tous" and str(item.field) != career_field_filter:
             continue
         visible_jobs += 1
-        var eligible := age >= int(item.min_age) and education >= int(item.study)
-        var status := "Accessible" if eligible else "Âge %d ans • Études niveau %d" % [int(item.min_age), int(item.study)]
+        var eligible := age >= 16 and age >= int(item.min_age) and education >= int(item.study)
+        var status := "Accessible" if eligible else ("Disponible dès 16 ans" if age < 16 else "Âge %d ans • Études niveau %d" % [int(item.min_age), int(item.study)])
         var caption := "%s\n%s • %d €/mois\n%s" % [str(item.name), str(item.field), int(item.salary), status]
         _button(caption, _choose_job.bind(item), eligible)
     _label("%d métier(s) affiché(s). Salaires estimés nets mensuels." % visible_jobs)
@@ -1549,6 +1680,20 @@ func _live_year() -> void:
             mafia_respect = min(100, mafia_respect + 5)
             _log("Une intrigue narrative renforce ta réputation dans l'organisation.")
         _update_mafia_rank()
+    nutrition = max(0, nutrition - 28)
+    hygiene = max(0, hygiene - 22)
+    social_need = max(0, social_need - 14)
+    if nutrition < 20:
+        health = max(0, health - 8)
+        happiness = max(0, happiness - 5)
+        _log("Tu as trop négligé ton alimentation cette année. Ta santé et ton moral en souffrent.")
+    if hygiene < 20:
+        health = max(0, health - 4)
+        _log("Tu as négligé ton hygiène et ton bien-être. Ta santé en pâtit.")
+    if social_need < 20:
+        happiness = max(0, happiness - 7)
+        relationship = max(0, relationship - 4)
+        _log("Tu as manqué de contacts sociaux cette année. Tu te sens isolé(e).")
     var salary_before := salary
     if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
         salary = int(round(salary * 1.05))
@@ -1578,6 +1723,45 @@ func _live_year() -> void:
     year_report_pending = true
     _save_game()
     _build_ui()
+
+func _daily_meal() -> void:
+    if money < 8:
+        _log("Tu n'as pas assez d'argent pour acheter de quoi préparer un repas.")
+        _save_game()
+        _build_ui()
+        return
+    money -= 8
+    nutrition = clampi(nutrition + 38, 0, 100)
+    happiness = clampi(happiness + 2, 0, 100)
+    _log("Tu as préparé un repas équilibré. Satiété +38, dépenses : 8 €.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_hygiene() -> void:
+    hygiene = clampi(hygiene + 40, 0, 100)
+    happiness = clampi(happiness + 2, 0, 100)
+    _log("Tu as pris une douche et soigné ton hygiène. Tu te sens mieux.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_social() -> void:
+    social_need = clampi(social_need + 35, 0, 100)
+    happiness = clampi(happiness + 5, 0, 100)
+    relationship = clampi(relationship + 2, 0, 100)
+    _log("Tu as pris du temps pour discuter avec tes proches.")
+    _save_game()
+    _build_ui()
+
+
+func _daily_sleep() -> void:
+    energy = clampi(energy + 35, 0, 100)
+    health = clampi(health + 1, 0, 100)
+    _log("Tu as pris le temps de bien dormir. Ton énergie remonte.")
+    _save_game()
+    _build_ui()
+
 
 func _activity(label: String, energy_change: int, health_change: int, happiness_change: int) -> void:
     energy = clampi(energy + energy_change, 0, 100)
@@ -1622,6 +1806,13 @@ func _higher_education() -> void:
         _build_ui()
 
 func _choose_job(item: Dictionary) -> void:
+    var required_age := int(item.get("min_age", 18))
+    var required_study := int(item.get("study", 0))
+    if age < 16 or age < required_age or education < required_study:
+        _log("Tu ne remplis pas encore les conditions pour exercer ce métier. Reviens quand tu auras l’âge et la formation requis.")
+        _save_game()
+        _build_ui()
+        return
     job = str(item.name)
     salary = int(item.salary)
     _log("Tu as obtenu un poste de " + job + " avec un salaire de " + str(salary) + " € net par mois.")
@@ -1971,14 +2162,14 @@ func _save_game() -> void:
     var data := {
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "housing": housing, "character_name": character_name, "education": education,
-        "health": health, "happiness": happiness, "energy": energy,
+        "health": health, "happiness": happiness, "energy": energy, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
-        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -1997,9 +2188,19 @@ func _load_game() -> void:
         money = int(parsed.get("money", 0))
         job = str(parsed.get("job", "Aucun"))
         salary = int(parsed.get("salary", 0))
+        if age < 16:
+            job = "Aucun"
+            salary = 0
         housing = str(parsed.get("housing", "Chez la famille"))
         character_name = str(parsed.get("character_name", "Alex"))
         character_gender = str(parsed.get("character_gender", "Garçon"))
+        character_skin = str(parsed.get("character_skin", "Clair"))
+        character_hair_style = str(parsed.get("character_hair_style", "Court"))
+        character_hair_color = str(parsed.get("character_hair_color", "Brun"))
+        character_eye_color = str(parsed.get("character_eye_color", "Marron"))
+        character_body_type = str(parsed.get("character_body_type", "Moyenne"))
+        character_clothing_style = str(parsed.get("character_clothing_style", "Décontracté"))
+        character_accessory = str(parsed.get("character_accessory", "Aucun"))
         birthplace = str(parsed.get("birthplace", "France"))
         family_background = str(parsed.get("family_background", "Famille modeste"))
         character_created = bool(parsed.get("character_created", true))
@@ -2007,6 +2208,9 @@ func _load_game() -> void:
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
         energy = int(parsed.get("energy", 100))
+        nutrition = clampi(int(parsed.get("nutrition", 75)), 0, 100)
+        hygiene = clampi(int(parsed.get("hygiene", 80)), 0, 100)
+        social_need = clampi(int(parsed.get("social_need", 60)), 0, 100)
         relationship = int(parsed.get("relationship", 50))
         partner = str(parsed.get("partner", "Célibataire"))
         partner_name = str(parsed.get("partner_name", ""))
@@ -2069,3 +2273,86 @@ func _load_game() -> void:
                 journal.append(entry)
             else:
                 journal.append({"year": year, "text": str(entry)})
+
+
+func _check_for_updates(show_dialog: bool = true) -> void:
+    if _update_request_active:
+        return
+    _update_request_active = true
+    var request := HTTPRequest.new()
+    request.timeout = 12.0
+    add_child(request)
+    request.request_completed.connect(_on_update_check_completed.bind(show_dialog, request))
+    var headers := PackedStringArray([
+        "Accept: application/vnd.github+json",
+        "User-Agent: LIFE-PATH-Android"
+    ])
+    var error := request.request(LATEST_RELEASE_API, headers)
+    if error != OK:
+        _update_request_active = false
+        request.queue_free()
+        if show_dialog:
+            _show_update_message("Vérification impossible", "Impossible de contacter GitHub. Vérifie ta connexion internet.")
+
+
+func _on_update_check_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray, show_dialog: bool, request: HTTPRequest) -> void:
+    _update_request_active = false
+    request.queue_free()
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+        if show_dialog:
+            _show_update_message("Mise à jour", "Aucune version publique n'est disponible pour le moment, ou GitHub est inaccessible.")
+        return
+    var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+    if not parsed is Dictionary:
+        if show_dialog:
+            _show_update_message("Mise à jour", "La réponse de GitHub n'a pas pu être lue.")
+        return
+    var release: Dictionary = parsed
+    var latest_version := str(release.get("tag_name", "")).trim_prefix("v")
+    if latest_version.is_empty():
+        if show_dialog:
+            _show_update_message("Mise à jour", "La dernière version publiée ne possède pas de numéro valide.")
+        return
+    if _is_newer_version(latest_version, APP_VERSION):
+        var release_notes := str(release.get("body", "")).strip_edges()
+        if release_notes.length() > 700:
+            release_notes = release_notes.substr(0, 700) + "…"
+        var message := "Version actuelle : " + APP_VERSION + "\nNouvelle version : " + latest_version + "\n\n"
+        message += release_notes if not release_notes.is_empty() else "Une nouvelle version de LIFE PATH est disponible."
+        _show_update_prompt(message)
+    elif show_dialog:
+        _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + APP_VERSION + ". Aucune mise à jour n'est disponible.")
+
+
+func _is_newer_version(latest: String, current: String) -> bool:
+    var latest_parts := latest.split(".")
+    var current_parts := current.split(".")
+    for index in range(3):
+        var latest_number := int(latest_parts[index]) if index < latest_parts.size() else 0
+        var current_number := int(current_parts[index]) if index < current_parts.size() else 0
+        if latest_number > current_number:
+            return true
+        if latest_number < current_number:
+            return false
+    return false
+
+
+func _show_update_prompt(message: String) -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "MISE À JOUR DISPONIBLE"
+    dialog.dialog_text = message + "\n\nAndroid te demandera de confirmer l'installation après le téléchargement."
+    dialog.ok_button_text = "Voir la mise à jour"
+    dialog.cancel_button_text = "Plus tard"
+    dialog.confirmed.connect(func(): OS.shell_open(RELEASES_PAGE))
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(440, 420))
+
+
+func _show_update_message(heading: String, message: String) -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = heading
+    dialog.dialog_text = message
+    add_child(dialog)
+    dialog.confirmed.connect(dialog.queue_free)
+    dialog.canceled.connect(dialog.queue_free)
+    dialog.popup_centered(Vector2i(400, 220))
