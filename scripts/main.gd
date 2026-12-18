@@ -2177,6 +2177,9 @@ func _load_game() -> void:
         money = int(parsed.get("money", 0))
         job = str(parsed.get("job", "Aucun"))
         salary = int(parsed.get("salary", 0))
+        if age < 16:
+            job = "Aucun"
+            salary = 0
         housing = str(parsed.get("housing", "Chez la famille"))
         character_name = str(parsed.get("character_name", "Alex"))
         character_gender = str(parsed.get("character_gender", "Garçon"))
