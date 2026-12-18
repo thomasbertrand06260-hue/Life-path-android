@@ -132,6 +132,13 @@ var auction_lots: Array = []
 var appraisal_skill := 0
 var monthly_cost := 0
 var journal: Array = []
+var career_field_filter := "Tous"
+var world_economy := 100
+var world_inflation := 2.0
+var world_tech := 1
+var world_climate := 0
+var latest_world_news := "Le monde attend ses prochains grands changements."
+var world_news_history: Array = []
 var tab := "Accueil"
 var page: VBoxContainer
 
@@ -369,6 +376,7 @@ func _home_page() -> void:
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
     _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
     _button("⏩ Faire avancer d'une année", _live_year)
+    _card("🌍 ACTUALITÉS DU MONDE — " + str(year), latest_world_news + "\nÉconomie mondiale : %d/100 • Inflation : %.1f%% • Technologie : niveau %d" % [world_economy, world_inflation, world_tech])
     _button("Créer / modifier mon prénom", _change_name)
     _label("Conseil : explore les rubriques pour construire ta vie.")
 
@@ -412,13 +420,32 @@ func _study_page() -> void:
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
     _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
-    _label("EMPLOIS SALARIÉS — %d métiers disponibles" % JOBS.size())
-    _button("Quitter mon emploi", _quit_job, job != "Aucun")
+    _title("EMPLOIS SALARIÉS")
+    _label("%d métiers disponibles. Choisis un secteur pour faciliter la recherche." % JOBS.size())
+    var fields := ["Tous"]
     for item in JOBS:
+        var field_name := str(item.field)
+        if not fields.has(field_name):
+            fields.append(field_name)
+    var filter := OptionButton.new()
+    filter.custom_minimum_size.y = 48
+    filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    for field_name in fields:
+        filter.add_item(field_name)
+    filter.select(fields.find(career_field_filter) if fields.has(career_field_filter) else 0)
+    filter.item_selected.connect(_on_career_filter_changed)
+    page.add_child(filter)
+    _button("Quitter mon emploi", _quit_job, job != "Aucun")
+    var visible_jobs := 0
+    for item in JOBS:
+        if career_field_filter != "Tous" and str(item.field) != career_field_filter:
+            continue
+        visible_jobs += 1
         var eligible := age >= int(item.min_age) and education >= int(item.study)
-        var caption := "%s • %s • %d €/mois • diplôme %d" % [item.name, item.field, item.salary, item.study]
+        var status := "Accessible" if eligible else "Âge %d ans • Études niveau %d" % [int(item.min_age), int(item.study)]
+        var caption := "%s\n%s • %d €/mois\n%s" % [str(item.name), str(item.field), int(item.salary), status]
         _button(caption, _choose_job.bind(item), eligible)
-    _label("Les métiers sont accessibles selon ton âge et ta qualification. Les salaires sont des estimations nettes mensuelles.")
+    _label("%d métier(s) affiché(s). Salaires estimés nets mensuels." % visible_jobs)
     _title("CRÉATION D'ENTREPRISE")
     _label("Un seul espace pour choisir ton secteur, lancer ton entreprise et la développer. Chaque projet demande un capital de départ.")
     if business != "":
@@ -487,6 +514,16 @@ func _career_page() -> void:
         var can_create := age >= 18 and business == "" and money >= int(venture.capital)
         var description := "%s • Capital : %s € • Bénéfice estimé : %s €/mois" % [venture.sector, _money_text(int(venture.capital)), _money_text(int(venture.profit))]
         _button(str(venture.name) + "\\n" + description, _create_venture.bind(venture), can_create)
+
+func _on_career_filter_changed(index: int) -> void:
+    var fields := ["Tous"]
+    for item in JOBS:
+        var field_name := str(item.field)
+        if not fields.has(field_name):
+            fields.append(field_name)
+    if index >= 0 and index < fields.size():
+        career_field_filter = fields[index]
+    _build_ui()
 
 func _create_venture(venture: Dictionary) -> void:
     var capital := int(venture.capital)
@@ -1083,18 +1120,58 @@ func _property_action(property: Dictionary, action: String) -> void:
 
 func _journal_page() -> void:
     _title("Journal de ta vie")
+    _title("ACTUALITÉS MONDIALES")
+    _card("ÉTAT DU MONDE EN " + str(year), latest_world_news + "\nÉconomie : %d/100 • Inflation : %.1f%% • Technologie : niveau %d • Climat : %d/100" % [world_economy, world_inflation, world_tech, world_climate])
+    for news in world_news_history:
+        _card(str(news.get("year", year)) + " • " + str(news.get("category", "Monde")), str(news.get("headline", "")) + "\n" + str(news.get("detail", "")))
+    _title("JOURNAL PERSONNEL")
     if journal.is_empty():
         _label("Ton histoire commence ici. Chaque décision importante sera conservée.")
     for entry in journal:
         _card("Année " + str(entry.get("year", year)), str(entry.get("text", "")))
 
+func _generate_world_news() -> void:
+    var events := [
+        {"category":"Économie","headline":"Les marchés connaissent une forte reprise","detail":"Les investissements repartent et les entreprises recrutent davantage.","economy":7,"inflation":0.4,"tech":0,"climate":0},
+        {"category":"Économie","headline":"Une crise financière secoue plusieurs pays","detail":"Les banques deviennent prudentes, les crédits sont plus difficiles et le chômage progresse.","economy":-12,"inflation":0.8,"tech":0,"climate":0},
+        {"category":"Technologie","headline":"Une nouvelle génération d'intelligence artificielle transforme le travail","detail":"De nouveaux métiers apparaissent tandis que certains emplois se transforment.","economy":3,"inflation":0.0,"tech":1,"climate":0},
+        {"category":"Technologie","headline":"Une révolution dans les transports électriques","detail":"Les véhicules propres deviennent plus accessibles et les entreprises du secteur se développent.","economy":4,"inflation":-0.1,"tech":1,"climate":-1},
+        {"category":"Environnement","headline":"Une année marquée par des catastrophes climatiques","detail":"Les assurances et les réparations coûtent plus cher dans plusieurs régions.","economy":-5,"inflation":0.7,"tech":0,"climate":8},
+        {"category":"Environnement","headline":"Un grand accord international pour le climat","detail":"Les investissements dans les énergies renouvelables augmentent.","economy":2,"inflation":0.1,"tech":1,"climate":-5},
+        {"category":"Santé","headline":"Une avancée médicale majeure est annoncée","detail":"De nouveaux traitements améliorent la prise en charge de plusieurs maladies.","economy":2,"inflation":0.0,"tech":1,"climate":0},
+        {"category":"Société","headline":"Les grandes villes accélèrent leur transformation","detail":"Les transports publics, les logements et les services urbains évoluent.","economy":2,"inflation":0.2,"tech":0,"climate":-1},
+        {"category":"Emploi","headline":"La semaine de travail évolue dans plusieurs secteurs","detail":"Certaines entreprises testent de nouveaux horaires et le télétravail se développe.","economy":1,"inflation":0.2,"tech":0,"climate":0},
+        {"category":"Agriculture","headline":"Une mauvaise récolte fait grimper le prix des aliments","detail":"Les ménages ressentent la hausse des prix et les agriculteurs sont fragilisés.","economy":-3,"inflation":1.1,"tech":0,"climate":3},
+        {"category":"Culture","headline":"Une vague culturelle attire les visiteurs du monde entier","detail":"Le tourisme et les loisirs profitent de nouveaux festivals et événements.","economy":3,"inflation":0.1,"tech":0,"climate":0},
+        {"category":"Énergie","headline":"De nouvelles sources d'énergie entrent en service","detail":"La production énergétique devient plus stable et les coûts reculent progressivement.","economy":5,"inflation":-0.6,"tech":1,"climate":-2}
+    ]
+    var event: Dictionary = events[randi_range(0, events.size() - 1)]
+    world_economy = clampi(world_economy + int(event.economy), 60, 140)
+    world_inflation = clampf(world_inflation + float(event.inflation), -1.0, 12.0)
+    world_tech = clampi(world_tech + int(event.tech), 1, 30)
+    world_climate = clampi(world_climate + int(event.climate), 0, 100)
+    latest_world_news = str(event.headline) + ". " + str(event.detail)
+    world_news_history.push_front({"year":year,"category":str(event.category),"headline":str(event.headline),"detail":str(event.detail)})
+    if world_news_history.size() > 30:
+        world_news_history.pop_back()
+    _log("ACTUALITÉ MONDIALE — " + str(event.category) + " : " + str(event.headline) + ".")
+    if business != "" and world_economy < 85:
+        _log("Le ralentissement économique pèse sur les commandes de ton entreprise.")
+    elif business != "" and world_economy > 115:
+        _log("La croissance mondiale favorise les ventes de ton entreprise.")
+    if world_inflation >= 6.0:
+        _log("L'inflation est élevée : le coût de la vie augmente.")
+    if world_tech >= 5:
+        _log("Les nouvelles technologies transforment progressivement les métiers et les formations.")
+
 func _live_year() -> void:
     age += 1
     year += 1
+    _generate_world_news()
     var monthly_business_net := 0
     if business != "":
         var variation := randf_range(0.75, 1.25)
-        var gross := int(round(business_monthly_profit * variation))
+        var gross := int(round(business_monthly_profit * variation * float(world_economy) / 100.0))
         var payroll := business_employees * 1650
         var associate_share := int(round(max(0, gross - payroll) * business_associates * 0.10))
         monthly_business_net = gross - payroll - associate_share - int(business_debt * 0.01)
@@ -1588,7 +1665,7 @@ func _save_game() -> void:
         "health": health, "happiness": happiness, "energy": energy,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
-        "monthly_cost": monthly_cost, "journal": journal, "owned_properties": owned_properties, "rental_properties": rental_properties,
+        "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
         "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
         "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
@@ -1640,6 +1717,12 @@ func _load_game() -> void:
         business_level = int(parsed.get("business_level", 1))
         business_debt = int(parsed.get("business_debt", 0))
         monthly_cost = int(parsed.get("monthly_cost", 0))
+        world_economy = int(parsed.get("world_economy", 100))
+        world_inflation = float(parsed.get("world_inflation", 2.0))
+        world_tech = int(parsed.get("world_tech", 1))
+        world_climate = int(parsed.get("world_climate", 0))
+        latest_world_news = str(parsed.get("latest_world_news", "Le monde attend ses prochains grands changements."))
+        world_news_history = parsed.get("world_news_history", [])
         owned_properties = parsed.get("owned_properties", [])
         rental_properties = parsed.get("rental_properties", [])
         pets = parsed.get("pets", [])
