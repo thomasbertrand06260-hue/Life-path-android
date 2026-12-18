@@ -679,7 +679,10 @@ func _career_page() -> void:
     _title("Travail, métiers et entreprises")
     _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
     _title("EMPLOIS SALARIÉS")
-    _label("%d métiers disponibles. Choisis un secteur pour faciliter la recherche." % JOBS.size())
+    if age < 16:
+        _card("PAS ENCORE L’ÂGE DE TRAVAILLER", "À %d ans, tu es encore à l’école. Les premiers emplois salariés seront accessibles à partir de 16 ans dans le jeu. Tu peux étudier, jouer et développer tes compétences." % age)
+    else:
+        _label("%d métiers disponibles. Choisis un secteur pour faciliter la recherche." % JOBS.size())
     var fields := ["Tous"]
     for item in JOBS:
         var field_name := str(item.field)
@@ -699,8 +702,8 @@ func _career_page() -> void:
         if career_field_filter != "Tous" and str(item.field) != career_field_filter:
             continue
         visible_jobs += 1
-        var eligible := age >= int(item.min_age) and education >= int(item.study)
-        var status := "Accessible" if eligible else "Âge %d ans • Études niveau %d" % [int(item.min_age), int(item.study)]
+        var eligible := age >= 16 and age >= int(item.min_age) and education >= int(item.study)
+        var status := "Accessible" if eligible else ("Disponible dès 16 ans" if age < 16 else "Âge %d ans • Études niveau %d" % [int(item.min_age), int(item.study)])
         var caption := "%s\n%s • %d €/mois\n%s" % [str(item.name), str(item.field), int(item.salary), status]
         _button(caption, _choose_job.bind(item), eligible)
     _label("%d métier(s) affiché(s). Salaires estimés nets mensuels." % visible_jobs)
@@ -1792,6 +1795,13 @@ func _higher_education() -> void:
         _build_ui()
 
 func _choose_job(item: Dictionary) -> void:
+    var required_age := int(item.get("min_age", 18))
+    var required_study := int(item.get("study", 0))
+    if age < 16 or age < required_age or education < required_study:
+        _log("Tu ne remplis pas encore les conditions pour exercer ce métier. Reviens quand tu auras l’âge et la formation requis.")
+        _save_game()
+        _build_ui()
+        return
     job = str(item.name)
     salary = int(item.salary)
     _log("Tu as obtenu un poste de " + job + " avec un salaire de " + str(salary) + " € net par mois.")
