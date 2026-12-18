@@ -1568,6 +1568,8 @@ func _live_year() -> void:
     if age >= 80 and randi_range(1, 100) <= 12:
         health = max(0, health - 5)
         _log("Avec l'âge, ta santé demande davantage d'attention.")
+    year_report_text = "Année " + str(year) + " • " + str(age) + " ans\nRevenus du travail : " + _money_text(income) + " €\nDépenses annuelles : " + _money_text(costs) + " €\nActualité : " + latest_world_news + "\nSolde disponible : " + _money_text(money) + " €."
+    year_report_pending = true
     _save_game()
     _build_ui()
 
