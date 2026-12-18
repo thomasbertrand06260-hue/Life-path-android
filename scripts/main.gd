@@ -139,11 +139,21 @@ var world_tech := 1
 var world_climate := 0
 var latest_world_news := "Le monde attend ses prochains grands changements."
 var world_news_history: Array = []
+var world_population: Array = []
+var world_cities: Array = []
+var active_world_event: Dictionary = {}
+var family_tree: Array = []
+var travel_history: Array = []
+var current_city := "Laragne-Montéglin"
+var city_development := 50
+var city_housing_index := 100
+var insurance_level := 0
 var tab := "Accueil"
 var page: VBoxContainer
 
 func _ready() -> void:
     _load_game()
+    _ensure_world()
     if character_created:
         _build_ui()
     else:
@@ -290,6 +300,7 @@ func _build_ui() -> void:
         "Finances": _finance_page()
         "Relations": _relations_page()
         "Patrimoine": _assets_page()
+        "Monde": _world_page()
         "Journal": _journal_page()
         _: _home_page()
     var nav_panel := PanelContainer.new()
@@ -303,11 +314,11 @@ func _build_ui() -> void:
     nav_panel.add_theme_stylebox_override("panel", nav_style)
     root.add_child(nav_panel)
     var nav := GridContainer.new()
-    nav.columns = 4
+    nav.columns = 3
     nav.add_theme_constant_override("h_separation", 4)
     nav.add_theme_constant_override("v_separation", 4)
     nav_panel.add_child(nav)
-    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Journal"]:
+    for item in ["Accueil","Activités","Études","Carrière","Finances","Relations","Patrimoine","Monde","Journal"]:
         var b := Button.new()
         b.text = item
         b.custom_minimum_size = Vector2(0, 42)
@@ -1130,6 +1141,164 @@ func _journal_page() -> void:
     for entry in journal:
         _card("Année " + str(entry.get("year", year)), str(entry.get("text", "")))
 
+
+func _ensure_world() -> void:
+    if world_cities.is_empty():
+        world_cities = [{"name":"Laragne-Montéglin","population":4200,"development":48,"housing":96},{"name":"Gap","population":41000,"development":64,"housing":112},{"name":"Sisteron","population":7600,"development":55,"housing":103},{"name":"Marseille","population":870000,"development":78,"housing":138},{"name":"Lyon","population":520000,"development":80,"housing":145},{"name":"Paris","population":2100000,"development":92,"housing":190}]
+    if world_population.is_empty():
+        var names := ["Lucas","Emma","Hugo","Lina","Nathan","Chloé","Enzo","Manon","Jules","Sarah","Noah","Camille","Léo","Inès","Tom","Jade"]
+        var jobs := ["Vendeur","Infirmier","Artisan","Chauffeur","Enseignant","Cuisinier","Développeur","Sans emploi","Étudiant","Commerçant"]
+        for i in range(32):
+            var city: Dictionary = world_cities[randi_range(0,world_cities.size()-1)]
+            world_population.append({"name":names[i%names.size()] + str(i+1),"age":randi_range(18,70),"job":jobs[randi_range(0,jobs.size()-1)],"city":str(city.name),"happiness":randi_range(35,90)})
+    if family_tree.is_empty():
+        family_tree = [{"name":"Parent 1","role":"Parent","age":30,"alive":true},{"name":"Parent 2","role":"Parent","age":29,"alive":true}]
+
+func _simulate_living_world() -> void:
+    _ensure_world()
+    for i in range(world_population.size()):
+        var npc: Dictionary = world_population[i]
+        npc["age"] = int(npc.get("age",18))+1
+        npc["happiness"] = clampi(int(npc.get("happiness",60))+randi_range(-7,7),0,100)
+        if str(npc.get("job","")) == "Sans emploi" and randi_range(1,100)<=25:
+            npc["job"]="Employé"
+        elif str(npc.get("job","")) != "Sans emploi" and randi_range(1,100)<=4:
+            npc["job"]="Sans emploi"
+        if randi_range(1,100)<=6:
+            var destination: Dictionary = world_cities[randi_range(0,world_cities.size()-1)]
+            npc["city"]=str(destination.name)
+            _log(str(npc.name)+" a déménagé à "+str(destination.name)+".")
+        world_population[i]=npc
+    for i in range(world_cities.size()):
+        var city: Dictionary=world_cities[i]
+        city["population"]=max(500,int(city.get("population",1000))+randi_range(-60,100))
+        city["development"]=clampi(int(city.get("development",50))+randi_range(-2,3),10,100)
+        city["housing"]=clampi(int(city.get("housing",100))+int(round(world_inflation*0.4))+randi_range(-2,2),60,250)
+        world_cities[i]=city
+    var local := _city_data(current_city)
+    if not local.is_empty():
+        city_development=int(local.get("development",50))
+        city_housing_index=int(local.get("housing",100))
+
+func _city_data(city_name: String) -> Dictionary:
+    for city in world_cities:
+        if str(city.get("name",""))==city_name:
+            return city
+    return {}
+
+func _age_family_generation() -> void:
+    for i in range(family_tree.size()):
+        var member: Dictionary=family_tree[i]
+        if bool(member.get("alive",true)):
+            member["age"]=int(member.get("age",0))+1
+            if int(member.age)>=85 and randi_range(1,100)<=10:
+                member["alive"]=false
+                _log(str(member.name)+" est décédé à un âge avancé.")
+        family_tree[i]=member
+    for child_index in range(children):
+        var exists := false
+        for member in family_tree:
+            if str(member.get("role",""))=="Enfant" and int(member.get("index",-1))==child_index:
+                exists=true
+        if not exists:
+            family_tree.append({"name":"Enfant "+str(child_index+1),"role":"Enfant","age":0,"index":child_index,"alive":true})
+
+func _resolve_world_event_if_needed() -> void:
+    if not active_world_event.is_empty() or randi_range(1,100)>40:
+        return
+    var events := [
+        {"title":"Une entreprise locale recrute","description":"Une nouvelle société ouvre dans ta région.","a":"Postuler","b":"Passer","kind":"job"},
+        {"title":"Un festival arrive en ville","description":"Les commerces attendent des visiteurs.","a":"Participer • 60 €","b":"Tenir un stand • 300 €","kind":"festival"},
+        {"title":"Un proche a besoin de soutien","description":"Un membre de ta famille traverse une période difficile.","a":"Aider • 100 €","b":"Prendre des nouvelles","kind":"family"}
+    ]
+    active_world_event=events[randi_range(0,events.size()-1)]
+    _log("Événement mondial : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
+
+func _choose_world_event(choice: int) -> void:
+    if active_world_event.is_empty(): return
+    var kind:=str(active_world_event.get("kind",""))
+    if kind=="job" and choice==0 and job=="Aucun":
+        job="Employé polyvalent"
+        salary=1750
+        _log("Tu as obtenu un emploi grâce à l'ouverture d'une entreprise locale.")
+    elif kind=="festival" and choice==0 and money>=60:
+        money-=60
+        happiness=min(100,happiness+12)
+        _log("Tu as participé au festival.")
+    elif kind=="festival" and choice==1 and money>=300:
+        money-=300
+        money+=520
+        _log("Ton stand au festival a rapporté 520 €.")
+    elif kind=="family":
+        if choice==0 and money>=100:
+            money-=100
+            relationship=min(100,relationship+10)
+        else:
+            relationship=min(100,relationship+4)
+        _log("Tu as soutenu un proche et renforcé les liens familiaux.")
+    else:
+        _log("Tu as laissé passer cette occasion.")
+    active_world_event={}
+    _save_game()
+    _build_ui()
+
+func _world_page() -> void:
+    _title("Monde vivant")
+    _ensure_world()
+    _card("TA VILLE",current_city+" • développement "+str(city_development)+"/100 • indice immobilier "+str(city_housing_index))
+    _title("VILLES")
+    for city in world_cities:
+        var name:=str(city.get("name",""))
+        _button(name+" • "+String.num_int64(int(city.get("population",0)))+" habitants • immobilier "+str(city.get("housing",100)),_move_city.bind(name),name!=current_city and money>=350)
+    _title("ÉVÉNEMENT À DÉCIDER")
+    if active_world_event.is_empty():
+        _label("Aucun événement en attente. Avance une année pour faire évoluer le monde.")
+    else:
+        _card(str(active_world_event.title),str(active_world_event.description))
+        _button(str(active_world_event.a),_choose_world_event.bind(0))
+        _button(str(active_world_event.b),_choose_world_event.bind(1))
+    _title("HABITANTS")
+    _label(str(world_population.size())+" habitants autonomes suivis. Ils vieillissent, changent d'emploi et déménagent.")
+    for npc in world_population:
+        if str(npc.get("city",""))==current_city:
+            _card(str(npc.name)+" • "+str(npc.age)+" ans",str(npc.job)+" • bonheur "+str(npc.happiness)+"/100")
+    _title("FAMILLE ET GÉNÉRATIONS")
+    _card("ARBRE FAMILIAL","Membres suivis : "+str(family_tree.size())+" • Enfants : "+str(children))
+    for member in family_tree:
+        _label(str(member.name)+" • "+str(member.role)+" • "+str(member.age)+" ans"+(" • décédé" if not bool(member.get("alive",true)) else ""))
+    _button("Partir en week-end • 250 €",_travel.bind("Week-end en France",250),money>=250)
+    _button("Voyager à l'étranger • 1 200 €",_travel.bind("Voyage à l'étranger",1200),money>=1200)
+    _button("Bilan médical • 120 €",_medical_check,money>=120)
+
+func _move_city(name: String) -> void:
+    if money<350: return
+    money-=350
+    current_city=name
+    var city:=_city_data(name)
+    city_development=int(city.get("development",50))
+    city_housing_index=int(city.get("housing",100))
+    _log("Tu as déménagé à "+name+".")
+    _save_game()
+    _build_ui()
+
+func _travel(destination: String,cost: int) -> void:
+    if money<cost: return
+    money-=cost
+    happiness=min(100,happiness+18)
+    energy=min(100,energy+8)
+    travel_history.append({"year":year,"destination":destination})
+    _log("Voyage : "+destination+".")
+    _save_game()
+    _build_ui()
+
+func _medical_check() -> void:
+    if money<120: return
+    money-=120
+    health=min(100,health+10)
+    _log("Bilan médical effectué : santé +10.")
+    _save_game()
+    _build_ui()
+
 func _generate_world_news() -> void:
     var events := [
         {"category":"Économie","headline":"Les marchés connaissent une forte reprise","detail":"Les investissements repartent et les entreprises recrutent davantage.","economy":7,"inflation":0.4,"tech":0,"climate":0},
@@ -1168,6 +1337,9 @@ func _live_year() -> void:
     age += 1
     year += 1
     _generate_world_news()
+    _simulate_living_world()
+    _age_family_generation()
+    _resolve_world_event_if_needed()
     var monthly_business_net := 0
     if business != "":
         var variation := randf_range(0.75, 1.25)
@@ -1247,9 +1419,8 @@ func _live_year() -> void:
         salary = int(round(salary * 1.12))
         _log("Belle promotion professionnelle ! Ton salaire mensuel augmente de 12 %% et atteint %d €." % salary)
     var income := salary * 12
-    var business_income := business_monthly_profit * 12
-    var costs := monthly_cost * 12
-    money += income + business_income - costs
+    var costs := int(round(monthly_cost * 12 * (1.0 + world_inflation / 100.0)))
+    money += income - costs
     if business_income > 0:
         _log("Ton entreprise a généré %d € de bénéfice estimé sur l'année." % business_income)
     energy = min(100, energy + 25)
@@ -1666,6 +1837,7 @@ func _save_game() -> void:
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
+        "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
         "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
@@ -1725,6 +1897,15 @@ func _load_game() -> void:
         world_news_history = parsed.get("world_news_history", [])
         owned_properties = parsed.get("owned_properties", [])
         rental_properties = parsed.get("rental_properties", [])
+        world_population = parsed.get("world_population", [])
+        world_cities = parsed.get("world_cities", [])
+        active_world_event = parsed.get("active_world_event", {})
+        family_tree = parsed.get("family_tree", [])
+        travel_history = parsed.get("travel_history", [])
+        current_city = str(parsed.get("current_city", "Laragne-Montéglin"))
+        city_development = int(parsed.get("city_development", 50))
+        city_housing_index = int(parsed.get("city_housing_index", 100))
+        insurance_level = int(parsed.get("insurance_level", 0))
         pets = parsed.get("pets", [])
         zoo_open = bool(parsed.get("zoo_open", false))
         zoo_level = int(parsed.get("zoo_level", 0))
