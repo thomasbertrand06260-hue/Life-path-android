@@ -153,6 +153,7 @@ var page: VBoxContainer
 var event_choice_selected := -1
 var year_report_pending := false
 var year_report_text := ""
+var _action_locked := false
 
 func _ready() -> void:
     _load_game()
@@ -317,7 +318,7 @@ func _build_ui() -> void:
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 10)
+    page.add_theme_constant_override("separation", 13)
     scroll.add_child(page)
     match tab:
         "Accueil": _home_page()
@@ -354,9 +355,9 @@ func _build_ui() -> void:
     for item in groups:
         var b := Button.new()
         b.text = str(item.label)
-        b.custom_minimum_size = Vector2(0, 58)
+        b.custom_minimum_size = Vector2(0, 64)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 12)
+        b.add_theme_font_size_override("font_size", 13)
         b.modulate = Color("#c7b9ff") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
@@ -506,10 +507,48 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     var b := Button.new()
     b.text = caption
     b.disabled = not enabled
-    b.custom_minimum_size.y = 48
+    b.custom_minimum_size = Vector2(0, 54)
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    b.pressed.connect(action)
+    b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    b.add_theme_font_size_override("font_size", 15)
+    b.add_theme_color_override("font_color", Color("#f0f2fa"))
+    b.add_theme_color_override("font_hover_color", Color("#ffffff"))
+    b.add_theme_color_override("font_pressed_color", Color("#d8ccff"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#202d47")
+    normal.border_color = Color("#344365")
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    normal.content_margin_top = 9
+    normal.content_margin_bottom = 9
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("#2a3a5b")
+    hover.border_color = Color("#8f7bd1")
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("#39466b")
+    var disabled_style := normal.duplicate() as StyleBoxFlat
+    disabled_style.bg_color = Color("#151e30")
+    disabled_style.border_color = Color("#252f45")
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("hover", hover)
+    b.add_theme_stylebox_override("pressed", pressed)
+    b.add_theme_stylebox_override("disabled", disabled_style)
+    b.pressed.connect(_run_action_once.bind(action))
     page.add_child(b)
+
+
+func _run_action_once(action: Callable) -> void:
+    if _action_locked or not action.is_valid():
+        return
+    _action_locked = true
+    action.call()
+    call_deferred("_unlock_actions")
+
+
+func _unlock_actions() -> void:
+    _action_locked = false
 
 func _home_page() -> void:
     _title("Ta vie, ton histoire")
