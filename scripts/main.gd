@@ -84,6 +84,13 @@ var salary := 0
 var housing := "Chez la famille"
 var character_name := "Alex"
 var character_gender := "Garçon"
+var character_skin := "Clair"
+var character_hair_style := "Court"
+var character_hair_color := "Brun"
+var character_eye_color := "Marron"
+var character_body_type := "Moyenne"
+var character_clothing_style := "Décontracté"
+var character_accessory := "Aucun"
 var birthplace := "France"
 var family_background := "Famille modeste"
 var character_created := false
@@ -212,6 +219,13 @@ func _build_creation_screen() -> void:
         family.add_item(value)
     family.custom_minimum_size.y = 48
     box.add_child(family)
+    var skin_option := _make_option(box, "Teint de peau", ["Clair", "Beige", "Mat", "Foncé"], character_skin)
+    var hair_option := _make_option(box, "Coiffure", ["Très court", "Court", "Mi-long", "Long", "Bouclé", "Crépu", "Rasé"], character_hair_style)
+    var hair_color_option := _make_option(box, "Couleur des cheveux", ["Noir", "Brun", "Châtain", "Blond", "Roux", "Gris", "Blanc", "Coloré"], character_hair_color)
+    var eye_option := _make_option(box, "Couleur des yeux", ["Marron", "Bleu", "Vert", "Noisette", "Gris"], character_eye_color)
+    var body_option := _make_option(box, "Morphologie", ["Fine", "Mince", "Moyenne", "Sportive", "Forte"], character_body_type)
+    var clothes_option := _make_option(box, "Style vestimentaire", ["Décontracté", "Élégant", "Sportif", "Urbain", "Alternatif"], character_clothing_style)
+    var accessory_option := _make_option(box, "Accessoire", ["Aucun", "Lunettes", "Boucles d'oreilles", "Casquette", "Chapeau"], character_accessory)
     var note := Label.new()
     note.text = "Tu commenceras à la naissance, à 0 an. Tu feras avancer les années quand tu le décideras."
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -226,6 +240,13 @@ func _build_creation_screen() -> void:
         character_gender = gender.get_item_text(gender.selected)
         birthplace = place.get_item_text(place.selected)
         family_background = family.get_item_text(family.selected)
+        character_skin = skin_option.get_item_text(skin_option.selected)
+        character_hair_style = hair_option.get_item_text(hair_option.selected)
+        character_hair_color = hair_color_option.get_item_text(hair_color_option.selected)
+        character_eye_color = eye_option.get_item_text(eye_option.selected)
+        character_body_type = body_option.get_item_text(body_option.selected)
+        character_clothing_style = clothes_option.get_item_text(clothes_option.selected)
+        character_accessory = accessory_option.get_item_text(accessory_option.selected)
         age = 0
         year = 2026
         money = 0
@@ -257,6 +278,53 @@ func _creation_label(parent: VBoxContainer, value: String) -> void:
     label.add_theme_font_size_override("font_size", 16)
     label.add_theme_color_override("font_color", Color("#b9a2ff"))
     parent.add_child(label)
+
+
+func _make_option(parent: VBoxContainer, label_text: String, choices: Array, selected_value: String) -> OptionButton:
+    _creation_label(parent, label_text)
+    var option := OptionButton.new()
+    option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    option.custom_minimum_size.y = 48
+    var selected_index := 0
+    for i in range(choices.size()):
+        option.add_item(str(choices[i]))
+        if str(choices[i]) == selected_value:
+            selected_index = i
+    option.select(selected_index)
+    parent.add_child(option)
+    return option
+
+
+func _customize_character() -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "Personnaliser mon personnage"
+    dialog.ok_button_text = "Enregistrer"
+    dialog.cancel_button_text = "Annuler"
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 8)
+    dialog.add_child(content)
+    var skin_option := _make_option(content, "Teint de peau", ["Clair", "Beige", "Mat", "Foncé"], character_skin)
+    var hair_option := _make_option(content, "Coiffure", ["Très court", "Court", "Mi-long", "Long", "Bouclé", "Crépu", "Rasé"], character_hair_style)
+    var hair_color_option := _make_option(content, "Couleur des cheveux", ["Noir", "Brun", "Châtain", "Blond", "Roux", "Gris", "Blanc", "Coloré"], character_hair_color)
+    var eye_option := _make_option(content, "Couleur des yeux", ["Marron", "Bleu", "Vert", "Noisette", "Gris"], character_eye_color)
+    var body_option := _make_option(content, "Morphologie", ["Fine", "Mince", "Moyenne", "Sportive", "Forte"], character_body_type)
+    var clothes_option := _make_option(content, "Style vestimentaire", ["Décontracté", "Élégant", "Sportif", "Urbain", "Alternatif"], character_clothing_style)
+    var accessory_option := _make_option(content, "Accessoire", ["Aucun", "Lunettes", "Boucles d'oreilles", "Casquette", "Chapeau"], character_accessory)
+    dialog.confirmed.connect(func():
+        character_skin = skin_option.get_item_text(skin_option.selected)
+        character_hair_style = hair_option.get_item_text(hair_option.selected)
+        character_hair_color = hair_color_option.get_item_text(hair_color_option.selected)
+        character_eye_color = eye_option.get_item_text(eye_option.selected)
+        character_body_type = body_option.get_item_text(body_option.selected)
+        character_clothing_style = clothes_option.get_item_text(clothes_option.selected)
+        character_accessory = accessory_option.get_item_text(accessory_option.selected)
+        _log("Tu as changé ton apparence et ton style.")
+        _save_game()
+        _build_ui()
+    )
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(420, 640))
+
 
 func _build_ui() -> void:
     for child in get_children():
@@ -552,12 +620,13 @@ func _unlock_actions() -> void:
 
 func _home_page() -> void:
     _title("Ta vie, ton histoire")
-    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s" % [age, year, education, job, housing])
+    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
     _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
     _button("⏩ Faire avancer d'une année", _live_year)
     _card("🌍 ACTUALITÉS DU MONDE — " + str(year), latest_world_news + "\nÉconomie mondiale : %d/100 • Inflation : %.1f%% • Technologie : niveau %d" % [world_economy, world_inflation, world_tech])
-    _button("Créer / modifier mon prénom", _change_name)
+    _button("Personnaliser mon apparence et mon style", _customize_character)
+    _button("Modifier mon prénom", _change_name)
     _label("Conseil : explore les rubriques pour construire ta vie.")
 
 func _activities_page() -> void:
@@ -2017,7 +2086,7 @@ func _save_game() -> void:
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
-        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2039,6 +2108,13 @@ func _load_game() -> void:
         housing = str(parsed.get("housing", "Chez la famille"))
         character_name = str(parsed.get("character_name", "Alex"))
         character_gender = str(parsed.get("character_gender", "Garçon"))
+        character_skin = str(parsed.get("character_skin", "Clair"))
+        character_hair_style = str(parsed.get("character_hair_style", "Court"))
+        character_hair_color = str(parsed.get("character_hair_color", "Brun"))
+        character_eye_color = str(parsed.get("character_eye_color", "Marron"))
+        character_body_type = str(parsed.get("character_body_type", "Moyenne"))
+        character_clothing_style = str(parsed.get("character_clothing_style", "Décontracté"))
+        character_accessory = str(parsed.get("character_accessory", "Aucun"))
         birthplace = str(parsed.get("birthplace", "France"))
         family_background = str(parsed.get("family_background", "Famille modeste"))
         character_created = bool(parsed.get("character_created", true))
