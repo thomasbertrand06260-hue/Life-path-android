@@ -361,14 +361,20 @@ func _build_ui() -> void:
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
     if not active_world_event.is_empty():
-        _show_world_event_modal(root)
+        var modal_layer := CanvasLayer.new()
+        modal_layer.layer = 10
+        add_child(modal_layer)
+        _show_world_event_modal(modal_layer)
     elif year_report_pending:
-        _show_year_report_modal(root)
+        var modal_layer := CanvasLayer.new()
+        modal_layer.layer = 10
+        add_child(modal_layer)
+        _show_year_report_modal(modal_layer)
 
 func _go_to_group(destination: String) -> void:
     _go_to(destination)
 
-func _show_modal_panel(root: VBoxContainer, heading: String, description: String) -> VBoxContainer:
+func _show_modal_panel(root: CanvasLayer, heading: String, description: String) -> VBoxContainer:
     var shade := ColorRect.new()
     shade.color = Color(0.01, 0.02, 0.05, 0.88)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -408,7 +414,7 @@ func _show_modal_panel(root: VBoxContainer, heading: String, description: String
     box.add_child(body_label)
     return box
 
-func _show_world_event_modal(root: VBoxContainer) -> void:
+func _show_world_event_modal(root: CanvasLayer) -> void:
     var box := _show_modal_panel(root, "ÉVÉNEMENT • " + str(active_world_event.get("title", "Décision")), str(active_world_event.get("description", "")) + "\\n\\nChoisis une réponse, puis valide en bas.")
     var first := Button.new()
     first.text = str(active_world_event.get("a", "Choix 1"))
@@ -438,7 +444,7 @@ func _show_world_event_modal(root: VBoxContainer) -> void:
     confirm.pressed.connect(func(): _choose_world_event(event_choice_selected))
     box.add_child(confirm)
 
-func _show_year_report_modal(root: VBoxContainer) -> void:
+func _show_year_report_modal(root: CanvasLayer) -> void:
     var box := _show_modal_panel(root, "BILAN DE TON ANNÉE", year_report_text + "\\n\\nPrends connaissance de ce bilan avant de continuer.")
     var confirm := Button.new()
     confirm.text = "J'AI LU • CONTINUER"
