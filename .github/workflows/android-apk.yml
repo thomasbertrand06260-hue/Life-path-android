@@ -3,7 +3,7 @@ name: Build LIFE PATH Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "fix/ui-economy-and-tests" ]
 
 permissions:
   contents: read
