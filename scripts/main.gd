@@ -1,6 +1,9 @@
 extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
+const APP_VERSION := "2.1.0"
+const LATEST_RELEASE_API := "https://api.github.com/repos/thomasbertrand06260-hue/Life-path-android/releases/latest"
+const RELEASES_PAGE := "https://github.com/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const JOBS := [
     {"name":"Vendeur","min_age":16,"salary":1650,"study":0,"field":"Commerce"},
     {"name":"Caissier","min_age":16,"salary":1580,"study":0,"field":"Commerce"},
@@ -164,12 +167,14 @@ var event_choice_selected := -1
 var year_report_pending := false
 var year_report_text := ""
 var _action_locked := false
+var _update_request_active := false
 
 func _ready() -> void:
     _load_game()
     _ensure_world()
     if character_created:
         _build_ui()
+        _check_for_updates(false)
     else:
         _build_creation_screen()
 
@@ -359,6 +364,12 @@ func _build_ui() -> void:
     date.add_theme_color_override("font_color", Color("#d5d9e8"))
     date.add_theme_font_size_override("font_size", 15)
     header.add_child(date)
+    var update_button := Button.new()
+    update_button.text = "MAJ"
+    update_button.custom_minimum_size = Vector2(58, 38)
+    update_button.add_theme_font_size_override("font_size", 13)
+    update_button.pressed.connect(_check_for_updates.bind(true))
+    header.add_child(update_button)
     var subnav := HBoxContainer.new()
     subnav.add_theme_constant_override("separation", 5)
     root.add_child(subnav)
@@ -2262,3 +2273,86 @@ func _load_game() -> void:
                 journal.append(entry)
             else:
                 journal.append({"year": year, "text": str(entry)})
+
+
+func _check_for_updates(show_dialog: bool = true) -> void:
+    if _update_request_active:
+        return
+    _update_request_active = true
+    var request := HTTPRequest.new()
+    request.timeout = 12.0
+    add_child(request)
+    request.request_completed.connect(_on_update_check_completed.bind(show_dialog, request))
+    var headers := PackedStringArray([
+        "Accept: application/vnd.github+json",
+        "User-Agent: LIFE-PATH-Android"
+    ])
+    var error := request.request(LATEST_RELEASE_API, headers)
+    if error != OK:
+        _update_request_active = false
+        request.queue_free()
+        if show_dialog:
+            _show_update_message("Vérification impossible", "Impossible de contacter GitHub. Vérifie ta connexion internet.")
+
+
+func _on_update_check_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray, show_dialog: bool, request: HTTPRequest) -> void:
+    _update_request_active = false
+    request.queue_free()
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+        if show_dialog:
+            _show_update_message("Mise à jour", "Aucune version publique n'est disponible pour le moment, ou GitHub est inaccessible.")
+        return
+    var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+    if not parsed is Dictionary:
+        if show_dialog:
+            _show_update_message("Mise à jour", "La réponse de GitHub n'a pas pu être lue.")
+        return
+    var release: Dictionary = parsed
+    var latest_version := str(release.get("tag_name", "")).trim_prefix("v")
+    if latest_version.is_empty():
+        if show_dialog:
+            _show_update_message("Mise à jour", "La dernière version publiée ne possède pas de numéro valide.")
+        return
+    if _is_newer_version(latest_version, APP_VERSION):
+        var release_notes := str(release.get("body", "")).strip_edges()
+        if release_notes.length() > 700:
+            release_notes = release_notes.substr(0, 700) + "…"
+        var message := "Version actuelle : " + APP_VERSION + "\nNouvelle version : " + latest_version + "\n\n"
+        message += release_notes if not release_notes.is_empty() else "Une nouvelle version de LIFE PATH est disponible."
+        _show_update_prompt(message)
+    elif show_dialog:
+        _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + APP_VERSION + ". Aucune mise à jour n'est disponible.")
+
+
+func _is_newer_version(latest: String, current: String) -> bool:
+    var latest_parts := latest.split(".")
+    var current_parts := current.split(".")
+    for index in range(3):
+        var latest_number := int(latest_parts[index]) if index < latest_parts.size() else 0
+        var current_number := int(current_parts[index]) if index < current_parts.size() else 0
+        if latest_number > current_number:
+            return true
+        if latest_number < current_number:
+            return false
+    return false
+
+
+func _show_update_prompt(message: String) -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "MISE À JOUR DISPONIBLE"
+    dialog.dialog_text = message + "\n\nAndroid te demandera de confirmer l'installation après le téléchargement."
+    dialog.ok_button_text = "Voir la mise à jour"
+    dialog.cancel_button_text = "Plus tard"
+    dialog.confirmed.connect(func(): OS.shell_open(RELEASES_PAGE))
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(440, 420))
+
+
+func _show_update_message(heading: String, message: String) -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = heading
+    dialog.dialog_text = message
+    add_child(dialog)
+    dialog.confirmed.connect(dialog.queue_free)
+    dialog.canceled.connect(dialog.queue_free)
+    dialog.popup_centered(Vector2i(400, 220))
