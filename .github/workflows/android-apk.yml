@@ -79,7 +79,7 @@ jobs:
           text = text.replace('keystore/release="build/life-path-release.keystore"', 'keystore/release=""')
           text = text.replace('keystore/release_user=""', 'keystore/release_user=""')
           text = text.replace('keystore/release_password=""', 'keystore/release_password=""')
-          text = text.replace('package/signed=true', 'package/signed=false')
+          text = text.replace('package/signed=false', 'package/signed=true')
           path.write_text(text)
           PY
 
