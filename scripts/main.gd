@@ -722,14 +722,19 @@ func _assets_page() -> void:
     _title("Logements et immobilier")
     _label("Choisis ton futur logement : du studio au château. Chaque bien possède un prix d'achat et un loyer.")
     var categories := ["Tous", "Appartements", "Maisons", "Villas", "Châteaux"]
-    var row := HBoxContainer.new()
+    var row := GridContainer.new()
+    row.columns = 2
+    row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_theme_constant_override("h_separation", 8)
+    row.add_theme_constant_override("v_separation", 8)
     page.add_child(row)
     for category in categories:
         var filter_button := Button.new()
         filter_button.text = category
         filter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        filter_button.custom_minimum_size.y = 42
-        filter_button.add_theme_font_size_override("font_size", 10)
+        filter_button.custom_minimum_size.y = 48
+        filter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        filter_button.add_theme_font_size_override("font_size", 13)
         filter_button.pressed.connect(func():
             property_filter = category
             _build_ui()
@@ -1339,7 +1344,7 @@ func _resolve_world_event_if_needed() -> void:
     _log("Événement mondial : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
 
 func _choose_world_event(choice: int) -> void:
-    if active_world_event.is_empty(): return
+    if active_world_event.is_empty() or choice < 0 or choice > 1: return
     var kind:=str(active_world_event.get("kind",""))
     if kind=="job" and choice==0 and job=="Aucun":
         job="Employé polyvalent"
@@ -1363,6 +1368,7 @@ func _choose_world_event(choice: int) -> void:
     else:
         _log("Tu as laissé passer cette occasion.")
     active_world_event={}
+    event_choice_selected = -1
     _save_game()
     _build_ui()
 
@@ -1458,6 +1464,8 @@ func _generate_world_news() -> void:
         _log("Les nouvelles technologies transforment progressivement les métiers et les formations.")
 
 func _live_year() -> void:
+    if not active_world_event.is_empty() or year_report_pending:
+        return
     age += 1
     year += 1
     _generate_world_news()
@@ -1960,7 +1968,7 @@ func _save_game() -> void:
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
-        "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
+        "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
         "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
@@ -2028,6 +2036,8 @@ func _load_game() -> void:
         city_development = int(parsed.get("city_development", 50))
         city_housing_index = int(parsed.get("city_housing_index", 100))
         insurance_level = int(parsed.get("insurance_level", 0))
+        year_report_pending = bool(parsed.get("year_report_pending", false))
+        year_report_text = str(parsed.get("year_report_text", ""))
         pets = parsed.get("pets", [])
         zoo_open = bool(parsed.get("zoo_open", false))
         zoo_level = int(parsed.get("zoo_level", 0))
