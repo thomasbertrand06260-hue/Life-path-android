@@ -1421,8 +1421,6 @@ func _live_year() -> void:
     var income := salary * 12
     var costs := int(round(monthly_cost * 12 * (1.0 + world_inflation / 100.0)))
     money += income - costs
-    if business_income > 0:
-        _log("Ton entreprise a généré %d € de bénéfice estimé sur l'année." % business_income)
     energy = min(100, energy + 25)
     if age >= 18 and housing == "Chez la famille":
         happiness = min(100, happiness + 1)
