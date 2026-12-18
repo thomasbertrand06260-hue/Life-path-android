@@ -70,6 +70,19 @@ jobs:
             exit 1
           fi
 
+      - name: Disable release signing for debug build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          text = path.read_text()
+          text = text.replace('keystore/release="build/life-path-release.keystore"', 'keystore/release=""')
+          text = text.replace('keystore/release_user=""', 'keystore/release_user=""')
+          text = text.replace('keystore/release_password=""', 'keystore/release_password=""')
+          text = text.replace('package/signed=true', 'package/signed=false')
+          path.write_text(text)
+          PY
+
       - name: Export Android APK
         run: |
           mkdir -p build
