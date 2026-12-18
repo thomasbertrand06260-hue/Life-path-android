@@ -1526,7 +1526,7 @@ func _have_child() -> void:
 func _make_friend() -> void:
     friends += 1
     var names := ["Maxime", "Thomas", "Nathan", "Léo", "Enzo", "Julie", "Lina", "Manon", "Sarah", "Camille"]
-    var new_friend := names[randi_range(0, names.size() - 1)]
+    var new_friend: String = str(names[randi_range(0, names.size() - 1)])
     friend_names.append(new_friend)
     relationship = min(100, relationship + 4)
     _log("Tu as rencontré " + new_friend + " et créé une amitié.")
