@@ -160,6 +160,22 @@ var current_city := "Laragne-Montéglin"
 var city_development := 50
 var city_housing_index := 100
 var insurance_level := 0
+# LIFE PATH 3.0 — progression personnelle persistante
+var intelligence := 50
+var discipline := 50
+var creativity := 50
+var charisma := 50
+var fitness := 50
+var stress := 20
+var reputation := 50
+var career_xp := 0
+var life_skill_xp := 0
+var life_skills: Dictionary = {"Communication": 0, "Cuisine": 0, "Sport": 0, "Créativité": 0, "Gestion": 0, "Informatique": 0, "Mécanique": 0, "Leadership": 0}
+var life_goals: Array = []
+var life_achievements: Array = []
+var life_milestones: Array = []
+var life_events_seen: Array = []
+var life_path_version := 3
 var tab := "Accueil"
 var page: VBoxContainer
 var event_choice_selected := -1
@@ -401,6 +417,9 @@ func _build_ui() -> void:
         "Patrimoine": _assets_page()
         "Monde": _world_page()
         "Journal": _journal_page()
+        "Profil": _profile_page()
+        "Compétences": _skills_page()
+        "Objectifs": _goals_page()
         _: _home_page()
 
     var nav_panel := PanelContainer.new()
@@ -695,6 +714,11 @@ func _home_page() -> void:
 
     _title("🌍 LE MONDE AUTOUR DE TOI")
     _card("Actualités • " + str(year), latest_world_news)
+    _title("DÉVELOPPEMENT PERSONNEL")
+    _card("Progression", "Réputation : %d/100 • Stress : %d/100\\nIntelligence : %d • Discipline : %d • Charisme : %d" % [reputation, stress, intelligence, discipline, charisma])
+    _button("Mon profil et ma personnalité", func(): _go_to("Profil"))
+    _button("Compétences et apprentissages", func(): _go_to("Compétences"))
+    _button("Objectifs et réussites", func(): _go_to("Objectifs"))
     _button("Personnaliser mon personnage", _customize_character)
     _button("Changer mon prénom", _change_name)
 
@@ -1727,6 +1751,7 @@ func _live_year() -> void:
     age += 1
     year += 1
     _generate_world_news()
+    _evolve_life_systems()
     _simulate_living_world()
     _age_family_generation()
     _resolve_world_event_if_needed()
@@ -2279,6 +2304,166 @@ func _change_name() -> void:
     add_child(dialog)
     dialog.popup_centered(Vector2i(320, 150))
 
+
+func _profile_page() -> void:
+    _title("Profil personnel")
+    _card("IDENTITÉ", "%s • %d ans\\nNé(e) en %s • %s\\n%s • %s" % [character_name, age, str(year - age), birthplace, family_background, current_city])
+    _card("PERSONNALITÉ ET ÉTAT D'ESPRIT", "Intelligence : %d/100\\nDiscipline : %d/100\\nCréativité : %d/100\\nCharisme : %d/100\\nForme physique : %d/100\\nStress : %d/100" % [intelligence, discipline, creativity, charisma, fitness, stress])
+    _card("IMAGE PUBLIQUE", "Réputation : %d/100\\nExpérience professionnelle : %d XP\\nExpérience de vie : %d XP\\nÉvénements marquants : %d" % [reputation, career_xp, life_skill_xp, life_milestones.size()])
+    _button("Prendre du recul • réduire le stress", _life_meditate)
+    _button("Faire du bénévolat • réputation +", _life_volunteer, age >= 12)
+    _button("Relever un défi personnel", _life_challenge, age >= 8)
+    _button("Retour à l'accueil", func(): _go_to("Accueil"))
+
+func _skills_page() -> void:
+    _title("Compétences et apprentissages")
+    _label("Les compétences progressent avec tes choix. Elles ouvrent des possibilités et influencent les événements.")
+    for skill_name in life_skills.keys():
+        var level := int(life_skills[skill_name])
+        _card(str(skill_name), "Niveau %d/100  •  %s" % [level, _stat_bar(level)])
+    _title("APPRENDRE")
+    _button("Cours de communication • 80 €", _train_skill.bind("Communication", 8, 80), money >= 80)
+    _button("Cours de cuisine • 60 €", _train_skill.bind("Cuisine", 8, 60), money >= 60)
+    _button("Apprendre l'informatique • 120 €", _train_skill.bind("Informatique", 9, 120), money >= 120)
+    _button("Atelier créatif • 50 €", _train_skill.bind("Créativité", 7, 50), money >= 50)
+    _button("Formation gestion • 150 €", _train_skill.bind("Gestion", 9, 150), money >= 150)
+    _button("Entraînement sportif • gratuit", _train_skill.bind("Sport", 5, 0))
+    _button("Pratiquer la mécanique • gratuit", _train_skill.bind("Mécanique", 5, 0), age >= 10)
+    _button("Développer son leadership • 100 €", _train_skill.bind("Leadership", 7, 100), money >= 100)
+    _button("Retour à l'accueil", func(): _go_to("Accueil"))
+
+func _goals_page() -> void:
+    _title("Objectifs de vie")
+    _label("Choisis tes ambitions. Certaines demandent du temps, des efforts et plusieurs décisions.")
+    if life_goals.is_empty():
+        _card("Aucun objectif actif", "Ajoute un objectif pour donner une direction à ton parcours.")
+    for i in range(life_goals.size()):
+        var goal: Dictionary = life_goals[i]
+        _card(str(goal.get("title", "Objectif")), str(goal.get("description", "")) + "\\nProgression : %d/%d" % [int(goal.get("progress", 0)), int(goal.get("target", 1))] + ("\\nTERMINÉ" if bool(goal.get("done", false)) else ""))
+    _title("CHOISIR UNE AMBITION")
+    _button("Épargner 10 000 €", _add_life_goal.bind("Épargne de sécurité", "Mettre 10 000 € de côté.", "money", 10000))
+    _button("Atteindre 80 de forme physique", _add_life_goal.bind("Être en excellente forme", "Développer une bonne condition physique.", "fitness", 80))
+    _button("Atteindre 80 de réputation", _add_life_goal.bind("Construire une réputation", "Gagner la confiance et le respect des autres.", "reputation", 80))
+    _button("Développer une compétence à 50", _add_life_goal.bind("Devenir compétent", "Atteindre le niveau 50 dans une compétence.", "skill", 50))
+    _button("Obtenir une promotion", _add_life_goal.bind("Évoluer professionnellement", "Obtenir une promotion dans ta carrière.", "career", 1), job != "Aucun")
+    _title("RÉUSSITES")
+    if life_achievements.is_empty():
+        _label("Tes réussites apparaîtront ici.")
+    for achievement in life_achievements:
+        _card("🏆 " + str(achievement), "Une étape importante de ton histoire.")
+    _button("Retour à l'accueil", func(): _go_to("Accueil"))
+
+func _train_skill(skill_name: String, gain: int, cost: int) -> void:
+    if money < cost or not life_skills.has(skill_name):
+        return
+    money -= cost
+    life_skills[skill_name] = min(100, int(life_skills[skill_name]) + gain)
+    life_skill_xp += gain * 10
+    energy = max(0, energy - 5)
+    happiness = min(100, happiness + 2)
+    _log("Tu as travaillé ta compétence « " + skill_name + " ». Nouveau niveau : " + str(life_skills[skill_name]) + "/100.")
+    _check_life_goals()
+    _save_game()
+    _build_ui()
+
+func _life_meditate() -> void:
+    stress = max(0, stress - 15)
+    happiness = min(100, happiness + 5)
+    energy = min(100, energy + 5)
+    _log("Tu as pris du temps pour toi. Ton stress diminue.")
+    _save_game()
+    _build_ui()
+
+func _life_volunteer() -> void:
+    reputation = min(100, reputation + 5)
+    happiness = min(100, happiness + 4)
+    energy = max(0, energy - 8)
+    life_skill_xp += 5
+    _log("Tu as donné de ton temps à une association. Ta réputation progresse.")
+    _check_life_goals()
+    _save_game()
+    _build_ui()
+
+func _life_challenge() -> void:
+    var roll := randi_range(1, 3)
+    if roll == 1:
+        discipline = min(100, discipline + 4)
+        _log("Tu as tenu ton engagement personnel. Ta discipline progresse.")
+    elif roll == 2:
+        creativity = min(100, creativity + 4)
+        _log("Tu as essayé une activité nouvelle. Ta créativité progresse.")
+    else:
+        fitness = min(100, fitness + 4)
+        _log("Tu as relevé un défi physique. Ta forme progresse.")
+    stress = min(100, stress + 2)
+    life_skill_xp += 8
+    _check_life_goals()
+    _save_game()
+    _build_ui()
+
+func _add_life_goal(title_text: String, description: String, kind: String, target_value: int) -> void:
+    for existing in life_goals:
+        if str(existing.get("title", "")) == title_text:
+            _log("Cet objectif est déjà dans ta liste.")
+            _save_game()
+            _build_ui()
+            return
+    life_goals.append({"title": title_text, "description": description, "kind": kind, "target": target_value, "progress": 0, "done": false})
+    _log("Nouvel objectif : " + title_text + ".")
+    _check_life_goals()
+    _save_game()
+    _build_ui()
+
+func _check_life_goals() -> void:
+    for i in range(life_goals.size()):
+        var goal: Dictionary = life_goals[i]
+        if bool(goal.get("done", false)):
+            continue
+        var kind := str(goal.get("kind", ""))
+        var progress := 0
+        match kind:
+            "money": progress = money
+            "fitness": progress = fitness
+            "reputation": progress = reputation
+            "career": progress = career_xp
+            "skill":
+                for value in life_skills.values():
+                    progress = max(progress, int(value))
+        goal["progress"] = progress
+        if progress >= int(goal.get("target", 1)):
+            goal["done"] = true
+            var title_text := str(goal.get("title", "Objectif"))
+            life_achievements.append(title_text)
+            happiness = min(100, happiness + 8)
+            reputation = min(100, reputation + 2)
+            _log("Objectif accompli : " + title_text + " ! Tu remportes une réussite.")
+        life_goals[i] = goal
+
+func _evolve_life_systems() -> void:
+    stress = clampi(stress + randi_range(-5, 8) + (10 if money < 0 else 0), 0, 100)
+    if stress >= 75:
+        happiness = max(0, happiness - 4)
+        energy = max(0, energy - 5)
+        _log("Le stress s'accumule et commence à peser sur ton moral et ton énergie.")
+    if fitness >= 70 and age < 65:
+        health = min(100, health + 2)
+    elif fitness < 25:
+        health = max(0, health - 2)
+    if intelligence >= 70 and education > 0 and job != "Aucun":
+        career_xp += 2
+    if discipline >= 70:
+        career_xp += 1
+    if reputation >= 75 and job != "Aucun" and randi_range(1, 100) <= 12:
+        salary = int(round(salary * 1.03))
+        _log("Ta bonne réputation t'aide à obtenir une augmentation.")
+    _check_life_goals()
+    if age in [18, 25, 40, 60, 75] and not life_milestones.has(age):
+        life_milestones.append(age)
+        _log("Étape de vie : tu as atteint " + str(age) + " ans. Ton parcours prend un nouveau tournant.")
+    if age >= 18 and life_achievements.size() >= 5 and not life_achievements.has("Parcours remarquable"):
+        life_achievements.append("Parcours remarquable")
+        _log("🏆 Tu as construit un parcours remarquable.")
+
 func _log(message: String) -> void:
     journal.push_front({"year": year, "text": message})
     if journal.size() > 40:
@@ -2298,7 +2483,12 @@ func _save_game() -> void:
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
-        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created,
+        "intelligence": intelligence, "discipline": discipline, "creativity": creativity, "charisma": charisma,
+        "fitness": fitness, "stress": stress, "reputation": reputation, "career_xp": career_xp,
+        "life_skill_xp": life_skill_xp, "life_skills": life_skills, "life_goals": life_goals,
+        "life_achievements": life_achievements, "life_milestones": life_milestones, "life_events_seen": life_events_seen,
+        "life_path_version": life_path_version
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2333,6 +2523,28 @@ func _load_game() -> void:
         birthplace = str(parsed.get("birthplace", "France"))
         family_background = str(parsed.get("family_background", "Famille modeste"))
         character_created = bool(parsed.get("character_created", true))
+        intelligence = clampi(int(parsed.get("intelligence", 50)), 0, 100)
+        discipline = clampi(int(parsed.get("discipline", 50)), 0, 100)
+        creativity = clampi(int(parsed.get("creativity", 50)), 0, 100)
+        charisma = clampi(int(parsed.get("charisma", 50)), 0, 100)
+        fitness = clampi(int(parsed.get("fitness", 50)), 0, 100)
+        stress = clampi(int(parsed.get("stress", 20)), 0, 100)
+        reputation = clampi(int(parsed.get("reputation", 50)), 0, 100)
+        career_xp = int(parsed.get("career_xp", 0))
+        life_skill_xp = int(parsed.get("life_skill_xp", 0))
+        var saved_skills: Variant = parsed.get("life_skills", life_skills)
+        if saved_skills is Dictionary:
+            for skill_name in life_skills.keys():
+                life_skills[skill_name] = clampi(int(saved_skills.get(skill_name, 0)), 0, 100)
+        var saved_goals: Variant = parsed.get("life_goals", [])
+        life_goals = saved_goals if saved_goals is Array else []
+        var saved_achievements: Variant = parsed.get("life_achievements", [])
+        life_achievements = saved_achievements if saved_achievements is Array else []
+        var saved_milestones: Variant = parsed.get("life_milestones", [])
+        life_milestones = saved_milestones if saved_milestones is Array else []
+        var saved_seen: Variant = parsed.get("life_events_seen", [])
+        life_events_seen = saved_seen if saved_seen is Array else []
+        life_path_version = int(parsed.get("life_path_version", 1))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
