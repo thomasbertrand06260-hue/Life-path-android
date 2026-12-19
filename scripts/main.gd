@@ -176,6 +176,9 @@ var life_achievements: Array = []
 var life_milestones: Array = []
 var life_events_seen: Array = []
 var life_path_version := 3
+var social_contacts: Array = []
+var family_relationships: Dictionary = {"Mère": 65, "Père": 60, "Fratrie": 55}
+var social_events_count := 0
 var tab := "Accueil"
 var page: VBoxContainer
 var event_choice_selected := -1
@@ -935,9 +938,19 @@ func _relations_page() -> void:
     _button("Aider un proche • 50 €", _help_relative, money >= 50)
     _button("Se faire de nouveaux amis", _make_friend, age >= 5)
     _button("Sortie entre amis • 60 €", _friends_outing, friends > 0 and money >= 60)
-    _title("MES AMIS")
-    for friend in friend_names:
-        _property_card_label(page, str(friend))
+    _title("MON CERCLE SOCIAL")
+    _card("Relations individuelles", "Chaque personne a sa propre affection, sa confiance et son histoire. Les liens évoluent avec tes choix et le temps.")
+    for i in range(social_contacts.size()):
+        var contact: Dictionary = social_contacts[i]
+        _card(str(contact.get("name", "Inconnu")) + " • " + str(contact.get("role", "Connaissance")), "Affection : %d/100\\nConfiance : %d/100\\nStatut : %s" % [int(contact.get("affection", 50)), int(contact.get("trust", 50)), str(contact.get("status", "Relation entretenue"))])
+        _button("Prendre des nouvelles de " + str(contact.get("name", "ce proche")), _social_contact_action.bind(i, "call"))
+        _button("Partager une activité avec " + str(contact.get("name", "ce proche")), _social_contact_action.bind(i, "activity"), money >= 20)
+        _button("Présenter des excuses à " + str(contact.get("name", "ce proche")), _social_contact_action.bind(i, "apology"))
+    _title("FAMILLE")
+    for role in family_relationships.keys():
+        _card(str(role), "Qualité du lien : %d/100" % int(family_relationships[role]))
+        _button("Entretenir le lien avec " + str(role), _family_contact_action.bind(str(role)))
+    _button("Ajouter un ami", _make_friend, age >= 5)
     _title("PARCOURS CRIMINEL — UNIVERS FICTIF")
     _card("TON STATUT", "Rang : %s\\nRespect : %d/100\\nInfluence : %d/100\\nÉquipe : %d\\nPression policière : %d/100" % [mafia_rank, mafia_respect, mafia_influence, mafia_crew, mafia_heat])
     _button("Entrer dans le milieu", _join_mafia, age >= 18 and mafia_rank == "Aucun")
@@ -1862,6 +1875,7 @@ func _live_year() -> void:
     elif age == 15: _log("Tu entres au lycée.")
     elif age == 18: _log("Tu deviens majeur. De nouvelles possibilités s'ouvrent.")
     elif age == 60: _log("Tu atteins une nouvelle étape de ta vie.")
+    _evolve_social_network()
     if age >= 80 and randi_range(1, 100) <= 12:
         health = max(0, health - 5)
         _log("Avec l'âge, ta santé demande davantage d'attention.")
@@ -2230,6 +2244,7 @@ func _meet_someone() -> void:
         var possible_names := ["Lina", "Emma", "Manon", "Camille", "Chloé", "Sarah", "Julie"]
         partner_name = possible_names[randi_range(0, possible_names.size() - 1)]
         partner_affection = 25
+        social_contacts.append({"name": partner_name, "role": "Partenaire", "affection": 25, "trust": 50, "last_contact": year, "status": "Nouvelle relation", "history": ["Première rencontre"]})
         relationship = min(100, relationship + 10)
         _log("Tu as rencontré " + partner_name + ". Une histoire commence.")
     else:
@@ -2259,6 +2274,7 @@ func _make_friend() -> void:
     var names := ["Maxime", "Thomas", "Nathan", "Léo", "Enzo", "Julie", "Lina", "Manon", "Sarah", "Camille"]
     var new_friend: String = str(names[randi_range(0, names.size() - 1)])
     friend_names.append(new_friend)
+    social_contacts.append({"name": new_friend, "role": "Ami(e)", "affection": 35, "trust": 45, "last_contact": year, "status": "Nouvelle amitié", "history": ["Première rencontre"]})
     relationship = min(100, relationship + 4)
     _log("Tu as rencontré " + new_friend + " et créé une amitié.")
     _save_game()
@@ -2464,6 +2480,90 @@ func _evolve_life_systems() -> void:
         life_achievements.append("Parcours remarquable")
         _log("🏆 Tu as construit un parcours remarquable.")
 
+
+func _social_contact_action(index: int, action: String) -> void:
+    if index < 0 or index >= social_contacts.size():
+        return
+    var contact: Dictionary = social_contacts[index]
+    var contact_name := str(contact.get("name", "ce proche"))
+    var affection := int(contact.get("affection", 50))
+    var trust := int(contact.get("trust", 50))
+    if action == "call":
+        affection = min(100, affection + 7)
+        trust = min(100, trust + 3)
+        social_need = min(100, social_need + 8)
+        _log("Tu as pris des nouvelles de " + contact_name + ". Votre lien se renforce.")
+    elif action == "activity":
+        if money < 20:
+            return
+        money -= 20
+        affection = min(100, affection + 12)
+        trust = min(100, trust + 5)
+        happiness = min(100, happiness + 6)
+        _log("Tu as partagé un bon moment avec " + contact_name + ".")
+    elif action == "apology":
+        affection = min(100, affection + 5)
+        trust = min(100, trust + 12)
+        stress = max(0, stress - 4)
+        _log("Tu as présenté tes excuses à " + contact_name + " et essayé de rétablir la confiance.")
+    contact["affection"] = affection
+    contact["trust"] = trust
+    contact["last_contact"] = year
+    var history: Array = contact.get("history", [])
+    history.append("Année %d : %s" % [year, action])
+    if history.size() > 12:
+        history.pop_front()
+    contact["history"] = history
+    social_contacts[index] = contact
+    _check_social_milestones(contact_name, affection, trust)
+    _save_game()
+    _build_ui()
+
+func _family_contact_action(role: String) -> void:
+    if not family_relationships.has(role):
+        return
+    family_relationships[role] = min(100, int(family_relationships[role]) + 8)
+    relationship = min(100, relationship + 3)
+    happiness = min(100, happiness + 3)
+    _log("Tu as consacré du temps à " + role.to_lower() + ". Le lien familial s'améliore.")
+    _save_game()
+    _build_ui()
+
+func _evolve_social_network() -> void:
+    for i in range(social_contacts.size()):
+        var contact: Dictionary = social_contacts[i]
+        var affection := int(contact.get("affection", 50))
+        var trust := int(contact.get("trust", 50))
+        var last_contact := int(contact.get("last_contact", year))
+        var years_without_contact := max(0, year - last_contact)
+        if years_without_contact >= 2:
+            affection = max(0, affection - min(8, years_without_contact))
+            trust = max(0, trust - 2)
+        elif years_without_contact == 0:
+            affection = min(100, affection + 1)
+        if affection <= 15 and trust <= 20:
+            contact["status"] = "Éloigné"
+        elif affection >= 75 and trust >= 70:
+            contact["status"] = "Lien très fort"
+        else:
+            contact["status"] = "Relation entretenue"
+        contact["affection"] = affection
+        contact["trust"] = trust
+        social_contacts[i] = contact
+    for role in family_relationships.keys():
+        var bond := int(family_relationships[role])
+        if randi_range(1, 100) <= 20:
+            bond = max(0, bond - 1)
+        family_relationships[role] = bond
+
+func _check_social_milestones(contact_name: String, affection: int, trust: int) -> void:
+    if affection >= 90 and trust >= 85:
+        var achievement := "Lien indéfectible avec " + contact_name
+        if not life_achievements.has(achievement):
+            life_achievements.append(achievement)
+            happiness = min(100, happiness + 5)
+            _log("🏆 Tu as construit une relation exceptionnelle avec " + contact_name + ".")
+
 func _log(message: String) -> void:
     journal.push_front({"year": year, "text": message})
     if journal.size() > 40:
@@ -2488,7 +2588,9 @@ func _save_game() -> void:
         "fitness": fitness, "stress": stress, "reputation": reputation, "career_xp": career_xp,
         "life_skill_xp": life_skill_xp, "life_skills": life_skills, "life_goals": life_goals,
         "life_achievements": life_achievements, "life_milestones": life_milestones, "life_events_seen": life_events_seen,
-        "life_path_version": life_path_version
+        "life_path_version": life_path_version,
+        "social_contacts": social_contacts, "family_relationships": family_relationships,
+        "social_events_count": social_events_count
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2545,6 +2647,13 @@ func _load_game() -> void:
         var saved_seen: Variant = parsed.get("life_events_seen", [])
         life_events_seen = saved_seen if saved_seen is Array else []
         life_path_version = int(parsed.get("life_path_version", 1))
+        var saved_contacts: Variant = parsed.get("social_contacts", [])
+        social_contacts = saved_contacts if saved_contacts is Array else []
+        var saved_family: Variant = parsed.get("family_relationships", family_relationships)
+        if saved_family is Dictionary:
+            for family_role in family_relationships.keys():
+                family_relationships[family_role] = clampi(int(saved_family.get(family_role, family_relationships[family_role])), 0, 100)
+        social_events_count = int(parsed.get("social_events_count", 0))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
