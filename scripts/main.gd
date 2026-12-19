@@ -2507,15 +2507,15 @@ func _update_dialog_size(height_ratio: float = 0.42) -> Vector2i:
 func _show_download_ready(latest_version: String) -> void:
     var dialog := ConfirmationDialog.new()
     dialog.title = "MISE À JOUR DISPONIBLE"
-    dialog.dialog_text = "LIFE PATH " + latest_version + " est téléchargé.\n\nAppuie sur INSTALLER pour lancer la mise à jour. Android peut demander une autorisation."
-    dialog.ok_button_text = "INSTALLER"
+    dialog.dialog_text = "Une nouvelle version (" + latest_version + ") est disponible.\n\nAppuie sur OUVRIR pour accéder à la page officielle et télécharger l'APK. Android te demandera ensuite de confirmer l'installation."
+    dialog.ok_button_text = "OUVRIR"
     dialog.cancel_button_text = "PLUS TARD"
     dialog.get_ok_button().custom_minimum_size = Vector2(0, 52)
     dialog.get_cancel_button().custom_minimum_size = Vector2(0, 52)
     dialog.confirmed.connect(func():
-        var result := OS.shell_open("file://" + _downloaded_update_path)
+        var result := OS.shell_open(RELEASES_PAGE)
         if result != OK:
-            _show_update_message("Installation à ouvrir manuellement", "APK téléchargé ici : " + _downloaded_update_path + "\nOuvre-le avec le gestionnaire de fichiers Android pour lancer l'installation.")
+            _show_update_message("Ouverture impossible", "Ouvre cette adresse dans ton navigateur : " + RELEASES_PAGE)
     )
     add_child(dialog)
     dialog.popup_centered(_update_dialog_size(0.48))
