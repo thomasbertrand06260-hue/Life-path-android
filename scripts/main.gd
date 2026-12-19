@@ -3280,7 +3280,7 @@ func _load_game() -> void:
         life_events_seen = saved_seen if saved_seen is Array else []
         life_path_version = int(parsed.get("life_path_version", 1))
         mental_health = clampi(int(parsed.get("mental_health", 75)), 0, 100)
-    lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
+        lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
         debt_personal = maxi(0, int(parsed.get("debt_personal", 0)))
         credit_score = clampi(int(parsed.get("credit_score", 650)), 300, 850)
         savings_goal = maxi(0, int(parsed.get("savings_goal", 0)))
