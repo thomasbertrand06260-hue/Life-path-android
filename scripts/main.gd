@@ -1488,35 +1488,87 @@ func _resolve_world_event_if_needed() -> void:
     if not active_world_event.is_empty() or randi_range(1,100)>40:
         return
     var events := [
-        {"title":"Une entreprise locale recrute","description":"Une nouvelle société ouvre dans ta région.","a":"Postuler","b":"Passer","kind":"job"},
-        {"title":"Un festival arrive en ville","description":"Les commerces attendent des visiteurs.","a":"Participer • 60 €","b":"Tenir un stand • 300 €","kind":"festival"},
-        {"title":"Un proche a besoin de soutien","description":"Un membre de ta famille traverse une période difficile.","a":"Aider • 100 €","b":"Prendre des nouvelles","kind":"family"}
+        {"title":"Une entreprise locale recrute","description":"Une nouvelle société ouvre dans ta région. Tu peux tenter ta chance ou poursuivre ton parcours actuel.","a":"Postuler","b":"Passer","kind":"job"},
+        {"title":"Un festival arrive en ville","description":"Les commerces attendent des visiteurs. Tu peux profiter de l'événement ou tenter de gagner de l'argent avec un stand.","a":"Participer • 60 €","b":"Tenir un stand • 300 €","kind":"festival"},
+        {"title":"Un proche a besoin de soutien","description":"Un membre de ta famille traverse une période difficile. Ta présence peut compter.","a":"Aider • 100 €","b":"Prendre des nouvelles","kind":"family"},
+        {"title":"Une formation professionnelle","description":"Un organisme propose une formation courte qui pourrait améliorer tes perspectives de carrière.","a":"M'inscrire • 250 €","b":"Refuser","kind":"training"},
+        {"title":"Un souci de santé","description":"Tu ressens une fatigue inhabituelle. Tu peux consulter ou prendre du repos, avec des conséquences différentes.","a":"Consulter • 180 €","b":"Me reposer","kind":"health"},
+        {"title":"Une tension familiale","description":"Un désaccord crée une distance avec un proche. Tu peux prendre le temps de discuter ou laisser passer.","a":"Dialoguer","b":"Laisser passer","kind":"family_conflict"},
+        {"title":"Une dépense imprévue","description":"Une réparation ou une facture imprévue arrive. Tu peux régler le problème tout de suite ou reporter la dépense.","a":"Régler • 220 €","b":"Reporter"}
     ]
     active_world_event=events[randi_range(0,events.size()-1)]
-    _log("Événement mondial : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
+    _log("Événement de vie : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
 
 func _choose_world_event(choice: int) -> void:
-    if active_world_event.is_empty() or choice < 0 or choice > 1: return
+    if active_world_event.is_empty() or choice < 0 or choice > 1:
+        return
     var kind:=str(active_world_event.get("kind",""))
     if kind=="job" and choice==0 and job=="Aucun":
         job="Employé polyvalent"
         salary=1750
-        _log("Tu as obtenu un emploi grâce à l'ouverture d'une entreprise locale.")
-    elif kind=="festival" and choice==0 and money>=60:
-        money-=60
-        happiness=min(100,happiness+12)
-        _log("Tu as participé au festival.")
-    elif kind=="festival" and choice==1 and money>=300:
-        money-=300
-        money+=520
-        _log("Ton stand au festival a rapporté 520 €.")
+        _log("Tu as obtenu un emploi grâce à l'ouverture d'une entreprise locale : 1 750 € net par mois.")
+    elif kind=="job" and choice==0:
+        _log("Tu as déjà un emploi. Tu décides de ne pas donner suite à cette offre.")
+    elif kind=="festival" and choice==0:
+        if money>=60:
+            money-=60
+            happiness=min(100,happiness+12)
+            _log("Tu as participé au festival : bonheur +12.")
+        else:
+            _log("Tu n'avais pas les 60 € nécessaires pour participer.")
+    elif kind=="festival" and choice==1:
+        if money>=300:
+            money-=300
+            money+=520
+            _log("Ton stand au festival a rapporté 520 € : bénéfice net de 220 €.")
+        else:
+            _log("Tu n'avais pas les 300 € nécessaires pour tenir le stand.")
     elif kind=="family":
         if choice==0 and money>=100:
             money-=100
             relationship=min(100,relationship+10)
+            _log("Tu as aidé financièrement un proche. Les liens familiaux se renforcent.")
         else:
             relationship=min(100,relationship+4)
-        _log("Tu as soutenu un proche et renforcé les liens familiaux.")
+            _log("Tu as pris des nouvelles de ton proche.")
+    elif kind=="training":
+        if choice==0 and money>=250:
+            money-=250
+            education+=1
+            _log("Formation terminée : ton niveau de qualification progresse.")
+        elif choice==0:
+            _log("Tu n'avais pas les 250 € nécessaires pour financer la formation.")
+        else:
+            _log("Tu as choisi de ne pas suivre cette formation.")
+    elif kind=="health":
+        if choice==0 and money>=180:
+            money-=180
+            health=min(100,health+12)
+            _log("Tu as consulté : ta santé s'améliore.")
+        elif choice==0:
+            _log("Tu n'avais pas les 180 € nécessaires pour consulter.")
+        else:
+            energy=min(100,energy+10)
+            health=max(0,health-3)
+            _log("Tu as pris du repos. Ton énergie remonte, mais la fatigue reste présente.")
+    elif kind=="family_conflict":
+        if choice==0:
+            relationship=min(100,relationship+8)
+            happiness=min(100,happiness+4)
+            _log("Vous avez pris le temps de discuter. La relation s'apaise.")
+        else:
+            relationship=max(0,relationship-6)
+            happiness=max(0,happiness-2)
+            _log("Le désaccord n'a pas été réglé et la relation se fragilise légèrement.")
+    elif kind=="expense":
+        if choice==0 and money>=220:
+            money-=220
+            _log("La dépense imprévue a été réglée : -220 €.")
+        elif choice==0:
+            _log("Tu n'avais pas les 220 € nécessaires. La dépense reste à prévoir.")
+        else:
+            happiness=max(0,happiness-2)
+            _log("Tu as reporté la réparation. Il faudra y revenir.")
     else:
         _log("Tu as laissé passer cette occasion.")
     active_world_event={}
