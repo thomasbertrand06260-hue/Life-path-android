@@ -629,8 +629,8 @@ func _build_ui() -> void:
     var groups := [
         {"label":"⌂\nAccueil","tab":"Accueil"},
         {"label":"♡\nVie","tab":"Activités"},
-        {"label":"▣\nTravail","tab":"Carrière"},
-        {"label":"◆\nBiens","tab":"Patrimoine"},
+        {"label":"⚒\nTravail","tab":"Carrière"},
+        {"label":"⌂\nMaison","tab":"Patrimoine"},
         {"label":"☰\nMenu","tab":"Journal"}
     ]
     for item in groups:
