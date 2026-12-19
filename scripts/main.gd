@@ -2445,19 +2445,28 @@ func _on_update_download_completed(result: int, response_code: int, _headers: Pa
     _show_download_ready(latest_version)
 
 
+func _update_dialog_size(height_ratio: float = 0.42) -> Vector2i:
+    var viewport_size := get_viewport_rect().size
+    var dialog_width := int(clampf(viewport_size.x * 0.92, 280.0, 520.0))
+    var dialog_height := int(clampf(viewport_size.y * height_ratio, 220.0, 460.0))
+    return Vector2i(dialog_width, dialog_height)
+
+
 func _show_download_ready(latest_version: String) -> void:
     var dialog := ConfirmationDialog.new()
-    dialog.title = "MISE À JOUR TÉLÉCHARGÉE"
-    dialog.dialog_text = "LIFE PATH " + latest_version + " est prêt à être installé.\n\nAndroid va te demander d'autoriser l'installation de cette application si ce n'est pas déjà fait. Ta sauvegarde locale est conservée lors d'une mise à jour compatible."
-    dialog.ok_button_text = "Installer la mise à jour"
-    dialog.cancel_button_text = "Plus tard"
+    dialog.title = "MISE À JOUR DISPONIBLE"
+    dialog.dialog_text = "LIFE PATH " + latest_version + " est téléchargé.\n\nAppuie sur INSTALLER pour lancer la mise à jour. Android peut demander une autorisation."
+    dialog.ok_button_text = "INSTALLER"
+    dialog.cancel_button_text = "PLUS TARD"
+    dialog.get_ok_button().custom_minimum_size = Vector2(0, 52)
+    dialog.get_cancel_button().custom_minimum_size = Vector2(0, 52)
     dialog.confirmed.connect(func():
         var result := OS.shell_open("file://" + _downloaded_update_path)
         if result != OK:
             _show_update_message("Installation à ouvrir manuellement", "APK téléchargé ici : " + _downloaded_update_path + "\nOuvre-le avec le gestionnaire de fichiers Android pour lancer l'installation.")
     )
     add_child(dialog)
-    dialog.popup_centered(Vector2i(440, 360))
+    dialog.popup_centered(_update_dialog_size(0.48))
 
 
 func _is_newer_version(latest: String, current: String) -> bool:
@@ -2477,7 +2486,9 @@ func _show_update_message(heading: String, message: String) -> void:
     var dialog := AcceptDialog.new()
     dialog.title = heading
     dialog.dialog_text = message
+    dialog.get_ok_button().text = "OK"
+    dialog.get_ok_button().custom_minimum_size = Vector2(0, 50)
     add_child(dialog)
     dialog.confirmed.connect(dialog.queue_free)
     dialog.canceled.connect(dialog.queue_free)
-    dialog.popup_centered(Vector2i(400, 220))
+    dialog.popup_centered(_update_dialog_size(0.38))
