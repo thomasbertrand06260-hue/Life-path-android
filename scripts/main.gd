@@ -226,7 +226,7 @@ var life_legacy := 0
 
 func _evolve_deep_life_simulation() -> void:
     mental_health = clampi(mental_health + int(round((happiness - 55) * 0.08)) - int(stress / 28), 0, 100)
-        lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
+    lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
     if mental_health < 25:
         stress = mini(100, stress + 7)
         _log("Ton moral est fragile. Tu devrais ralentir et prendre soin de toi.")
