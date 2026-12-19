@@ -389,9 +389,9 @@ func _build_ui() -> void:
     for item in subitems:
         var sub := Button.new()
         sub.text = str(item)
-        sub.custom_minimum_size = Vector2(0, 44)
+        sub.custom_minimum_size = Vector2(0, 52)
         sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        sub.add_theme_font_size_override("font_size", 13)
+        sub.add_theme_font_size_override("font_size", 15)
         sub.modulate = Color("#2F6FCB") if tab == item else Color("#42536B")
         sub.pressed.connect(_go_to.bind(str(item)))
         subnav.add_child(sub)
@@ -419,15 +419,15 @@ func _build_ui() -> void:
     var nav_style := StyleBoxFlat.new()
     nav_style.bg_color = Color("#E3E9F2")
     nav_style.set_corner_radius_all(14)
-    nav_style.content_margin_left = 5
-    nav_style.content_margin_right = 5
-    nav_style.content_margin_top = 5
-    nav_style.content_margin_bottom = 5
+    nav_style.content_margin_left = 8
+    nav_style.content_margin_right = 8
+    nav_style.content_margin_top = 8
+    nav_style.content_margin_bottom = 8
     nav_panel.add_theme_stylebox_override("panel", nav_style)
     root.add_child(nav_panel)
     var nav := GridContainer.new()
     nav.columns = 5
-    nav.add_theme_constant_override("h_separation", 4)
+    nav.add_theme_constant_override("h_separation", 6)
     nav_panel.add_child(nav)
     var groups := [
         {"label":"⌂\\nAccueil","tab":"Accueil"},
@@ -439,9 +439,9 @@ func _build_ui() -> void:
     for item in groups:
         var b := Button.new()
         b.text = str(item.label)
-        b.custom_minimum_size = Vector2(0, 64)
+        b.custom_minimum_size = Vector2(0, 78)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 13)
+        b.add_theme_font_size_override("font_size", 15)
         b.modulate = Color("#2F6FCB") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
