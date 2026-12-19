@@ -189,6 +189,13 @@ var career_years := 0
 var career_contract := "Sans emploi"
 var career_history: Array = []
 var career_applications := 0
+var career_interview_score := 0
+var career_job_offer: Dictionary = {}
+var career_job_offer_expiry := 0
+var career_retraining_field := ""
+var career_retraining_progress := 0
+var career_warning_count := 0
+var career_unemployment_years := 0
 var tab := "Accueil"
 var page: VBoxContainer
 var event_choice_selected := -1
@@ -788,6 +795,19 @@ func _career_page() -> void:
         _button("Améliorer les relations avec les collègues", _career_teamwork)
         _button("Discuter avec le responsable", _career_boss_meeting)
         _button("Chercher une évolution dans l'entreprise", _career_seek_promotion)
+    _title("RECHERCHE D'EMPLOI ET ENTRETIENS")
+    if job == "Aucun":
+        _card("Situation actuelle", "Années sans emploi : %d\\nCandidatures envoyées : %d" % [career_unemployment_years, career_applications])
+        _button("Consulter les offres et passer un entretien", _career_open_interview, age >= 16)
+        if not career_job_offer.is_empty():
+            _card("PROPOSITION D'EMBAUCHE", "%s\\nSalaire proposé : %d €/mois\\nEntretien : %d/100" % [str(career_job_offer.get("name", "")), int(career_job_offer.get("salary", 0)), career_interview_score])
+            _button("Accepter cette offre", _career_accept_offer)
+            _button("Refuser cette offre", _career_decline_offer)
+    else:
+        _button("Préparer une reconversion professionnelle", _career_start_retraining)
+        if career_retraining_field != "":
+            _card("RECONVERSION EN COURS", "Secteur visé : %s\\nProgression : %d/3" % [career_retraining_field, career_retraining_progress])
+            _button("Suivre une étape de formation • 250 €", _career_retraining_step, money >= 250)
     _title("HISTORIQUE PROFESSIONNEL")
     if career_history.is_empty():
         _label("Ton parcours professionnel apparaîtra ici.")
@@ -1877,7 +1897,14 @@ func _live_year() -> void:
         happiness = max(0, happiness - 7)
         relationship = max(0, relationship - 4)
         _log("Tu as manqué de contacts sociaux cette année. Tu te sens isolé(e).")
+    if job == "Aucun":
+        career_unemployment_years += 1
+        if not career_job_offer.is_empty() and year > career_job_offer_expiry:
+            _log("La proposition d'embauche pour " + str(career_job_offer.get("name", "le poste")) + " a expiré.")
+            career_job_offer = {}
+            career_interview_score = 0
     if job != "Aucun":
+        career_unemployment_years = 0
         career_years += 1
         career_performance = clampi(career_performance + randi_range(-5, 7) + (discipline - 50) / 20, 0, 100)
         career_satisfaction = clampi(career_satisfaction + randi_range(-4, 3), 0, 100)
@@ -2534,6 +2561,85 @@ func _evolve_life_systems() -> void:
 
 
 
+
+func _career_open_interview() -> void:
+    if age < 16 or job != "Aucun":
+        return
+    var candidates: Array = []
+    for item in JOBS:
+        if age >= int(item.get("min_age", 18)) and education >= int(item.get("study", 0)):
+            candidates.append(item)
+    if candidates.is_empty():
+        _log("Aucune offre ne correspond encore à ton âge et à ton niveau d'études.")
+    else:
+        var offer: Dictionary = candidates[randi_range(0, candidates.size() - 1)]
+        career_applications += 1
+        career_interview_score = clampi(35 + int(charisma / 3) + int(intelligence / 5) + int(discipline / 5) + randi_range(-18, 18), 0, 100)
+        _log("Tu passes un entretien pour " + str(offer.get("name", "un poste")) + ". Résultat : %d/100." % career_interview_score)
+        if career_interview_score >= 55:
+            career_job_offer = offer.duplicate(true)
+            career_job_offer_expiry = year + 1
+            _log("L'entretien est concluant : une proposition d'embauche t'est faite.")
+        else:
+            career_job_offer = {}
+            _log("L'entreprise ne retient pas ta candidature.")
+    _save_game()
+    _build_ui()
+
+func _career_accept_offer() -> void:
+    if career_job_offer.is_empty() or job != "Aucun":
+        return
+    job = str(career_job_offer.get("name", "Employé"))
+    salary = int(career_job_offer.get("salary", 0))
+    career_level = 1
+    career_performance = clampi(career_interview_score, 40, 85)
+    career_satisfaction = 60
+    boss_relationship = 50
+    colleague_relationship = 50
+    career_years = 0
+    career_warning_count = 0
+    career_contract = "CDI"
+    career_history.append({"year": year, "title": "Embauche : " + job, "detail": "Entretien réussi • salaire : %d €/mois." % salary})
+    career_job_offer = {}
+    career_interview_score = 0
+    career_unemployment_years = 0
+    _log("Tu acceptes le poste de " + job + ".")
+    _save_game()
+    _build_ui()
+
+func _career_decline_offer() -> void:
+    career_job_offer = {}
+    career_interview_score = 0
+    _log("Tu as refusé la proposition d'embauche.")
+    _save_game()
+    _build_ui()
+
+func _career_start_retraining() -> void:
+    if job == "Aucun":
+        return
+    career_retraining_field = "Nouveau secteur"
+    career_retraining_progress = 0
+    _log("Tu envisages une reconversion. Trois étapes de formation seront nécessaires.")
+    _save_game()
+    _build_ui()
+
+func _career_retraining_step() -> void:
+    if career_retraining_field == "" or money < 250:
+        return
+    money -= 250
+    career_retraining_progress += 1
+    education += 1
+    intelligence = min(100, intelligence + 2)
+    if career_retraining_progress >= 3:
+        career_history.append({"year": year, "title": "Formation de reconversion validée", "detail": "Nouvelles qualifications acquises."})
+        career_retraining_field = ""
+        career_retraining_progress = 0
+        _log("Ta formation de reconversion est terminée. Tu peux postuler à d'autres métiers.")
+    else:
+        _log("Étape de formation validée (%d/3)." % career_retraining_progress)
+    _save_game()
+    _build_ui()
+
 func _career_train() -> void:
     if job == "Aucun" or energy < 10:
         return
@@ -2710,7 +2816,11 @@ func _save_game() -> void:
         "career_satisfaction": career_satisfaction, "boss_relationship": boss_relationship,
         "colleague_relationship": colleague_relationship, "career_years": career_years,
         "career_contract": career_contract, "career_history": career_history,
-        "career_applications": career_applications
+        "career_applications": career_applications,
+        "career_interview_score": career_interview_score, "career_job_offer": career_job_offer,
+        "career_job_offer_expiry": career_job_offer_expiry, "career_retraining_field": career_retraining_field,
+        "career_retraining_progress": career_retraining_progress, "career_warning_count": career_warning_count,
+        "career_unemployment_years": career_unemployment_years
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2784,6 +2894,14 @@ func _load_game() -> void:
         var saved_career_history: Variant = parsed.get("career_history", [])
         career_history = saved_career_history if saved_career_history is Array else []
         career_applications = int(parsed.get("career_applications", 0))
+        career_interview_score = int(parsed.get("career_interview_score", 0))
+        var saved_offer: Variant = parsed.get("career_job_offer", {})
+        career_job_offer = saved_offer if saved_offer is Dictionary else {}
+        career_job_offer_expiry = int(parsed.get("career_job_offer_expiry", 0))
+        career_retraining_field = str(parsed.get("career_retraining_field", ""))
+        career_retraining_progress = int(parsed.get("career_retraining_progress", 0))
+        career_warning_count = int(parsed.get("career_warning_count", 0))
+        career_unemployment_years = int(parsed.get("career_unemployment_years", 0))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
