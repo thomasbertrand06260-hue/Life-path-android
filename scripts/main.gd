@@ -176,6 +176,7 @@ var life_milestones: Array = []
 var life_events_seen: Array = []
 var life_path_version := 3
 var social_contacts: Array = []
+var children_profiles: Array = []
 var family_relationships: Dictionary = {"Mère": 65, "Père": 60, "Fratrie": 55}
 var social_events_count := 0
 # Carrière V3 : performance, satisfaction, collègues et parcours professionnel.
@@ -980,6 +981,15 @@ func _relations_page() -> void:
     _button("Parler d'engagement / mariage", _commit_partner, partner != "Célibataire" and partner_affection >= 55)
     _button("Se réconcilier", _reconcile_partner, partner != "Célibataire" and partner_affection < 45)
     _button("Avoir un enfant", _have_child, age >= 20 and partner != "Célibataire" and children < 5)
+    _title("MES ENFANTS ET LEUR ÉVOLUTION")
+    if children_profiles.is_empty():
+        _label("Tes enfants auront chacun leur personnalité, leur parcours scolaire et une relation qui évolue avec tes choix.")
+    for child_index in range(children_profiles.size()):
+        var child: Dictionary = children_profiles[child_index]
+        _card(str(child.get("name", "Enfant")) + " • " + str(child.get("age", 0)) + " ans", "Affection : %d/100 • Confiance : %d/100\\nÉcole : %s • Talent : %s" % [int(child.get("affection", 60)), int(child.get("trust", 60)), str(child.get("school", "Petite enfance")), str(child.get("talent", "À découvrir"))])
+        _button("Discuter avec " + str(child.get("name", "mon enfant")), _parent_child_action.bind(child_index, "talk"))
+        _button("Partager une activité avec " + str(child.get("name", "mon enfant")) + " • 20 €", _parent_child_action.bind(child_index, "activity"), money >= 20)
+        _button("Aider " + str(child.get("name", "mon enfant")) + " dans ses études", _parent_child_action.bind(child_index, "study"), int(child.get("age", 0)) >= 6)
     _button("Appeler ma famille", func(): _relationship_action("Appel à la famille", 5))
     _button("Aider un proche • 50 €", _help_relative, money >= 50)
     _button("Se faire de nouveaux amis", _make_friend, age >= 5)
@@ -1605,6 +1615,24 @@ func _city_data(city_name: String) -> Dictionary:
     return {}
 
 func _age_family_generation() -> void:
+    for child_index in range(children_profiles.size()):
+        var child: Dictionary = children_profiles[child_index]
+        child["age"] = int(child.get("age", 0)) + 1
+        var child_age := int(child["age"])
+        if child_age == 3: child["school"] = "Maternelle"
+        elif child_age == 6: child["school"] = "École primaire"
+        elif child_age == 11: child["school"] = "Collège"
+        elif child_age == 15: child["school"] = "Lycée"
+        elif child_age == 18: child["school"] = "Études supérieures / vie active"
+        if child_age >= 6 and randi_range(1, 100) <= 35:
+            child["school_level"] = int(child.get("school_level", 0)) + 1
+        var years_since_activity := year - int(child.get("last_activity", year))
+        if years_since_activity >= 2:
+            child["affection"] = max(0, int(child.get("affection", 60)) - 3)
+            child["trust"] = max(0, int(child.get("trust", 60)) - 2)
+        children_profiles[child_index] = child
+        if child_age in [3, 6, 11, 15, 18]:
+            _log(str(child.get("name", "Ton enfant")) + " franchit une étape importante : " + str(child.get("school", "nouvelle étape")) + ".")
     for i in range(family_tree.size()):
         var member: Dictionary=family_tree[i]
         if bool(member.get("alive",true)):
@@ -2341,11 +2369,48 @@ func _date_partner() -> void:
     _save_game()
     _build_ui()
 
+
+func _parent_child_action(index: int, action: String) -> void:
+    if index < 0 or index >= children_profiles.size():
+        return
+    var child: Dictionary = children_profiles[index]
+    var child_name := str(child.get("name", "Ton enfant"))
+    match action:
+        "talk":
+            child["affection"] = min(100, int(child.get("affection", 60)) + 7)
+            child["trust"] = min(100, int(child.get("trust", 60)) + 5)
+            happiness = min(100, happiness + 3)
+            _log("Tu as pris le temps de discuter avec " + child_name + ". Votre complicité grandit.")
+        "activity":
+            if money < 20:
+                return
+            money -= 20
+            child["affection"] = min(100, int(child.get("affection", 60)) + 10)
+            child["trust"] = min(100, int(child.get("trust", 60)) + 4)
+            child["last_activity"] = year
+            happiness = min(100, happiness + 5)
+            _log("Tu as partagé une activité avec " + child_name + ". Un beau souvenir rejoint votre histoire.")
+        "study":
+            if int(child.get("age", 0)) < 6:
+                return
+            child["school_level"] = int(child.get("school_level", 0)) + 1
+            child["trust"] = min(100, int(child.get("trust", 60)) + 4)
+            child["last_activity"] = year
+            _log("Tu as aidé " + child_name + " dans ses apprentissages. Sa progression scolaire avance.")
+    child["last_activity"] = year
+    children_profiles[index] = child
+    _save_game()
+    _build_ui()
+
 func _have_child() -> void:
     children += 1
+    var child_names := ["Noah", "Emma", "Léo", "Jade", "Gabriel", "Louise", "Malo", "Alice", "Ethan", "Rose"]
+    var talents := ["Sport", "Musique", "Sciences", "Arts", "Nature", "À découvrir"]
+    var child_name: String = child_names[randi_range(0, child_names.size() - 1)]
+    children_profiles.append({"name": child_name, "age": 0, "affection": 65, "trust": 60, "school": "Petite enfance", "talent": talents[randi_range(0, talents.size() - 1)], "school_level": 0, "last_activity": year})
     happiness = min(100, happiness + 8)
     monthly_cost += 120
-    _log("Un enfant est arrivé dans ta famille. Les dépenses mensuelles augmentent de 120 €.")
+    _log("Un enfant est arrivé dans ta famille : " + child_name + ". Son histoire personnelle commence. Les dépenses mensuelles augmentent de 120 €.")
     _save_game()
     _build_ui()
 
@@ -2851,7 +2916,7 @@ func _save_game() -> void:
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
-        "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
+        "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children, "children_profiles": children_profiles,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
@@ -2974,6 +3039,11 @@ func _load_game() -> void:
         mafia_crew = int(parsed.get("mafia_crew", 0))
         mafia_heat = int(parsed.get("mafia_heat", 0))
         children = int(parsed.get("children", 0))
+        var saved_children: Variant = parsed.get("children_profiles", [])
+        children_profiles = saved_children if saved_children is Array else []
+        while children_profiles.size() < children:
+            var legacy_index := children_profiles.size()
+            children_profiles.append({"name": "Enfant " + str(legacy_index + 1), "age": 0, "affection": 60, "trust": 60, "school": "Petite enfance", "talent": "À découvrir", "school_level": 0, "last_activity": year})
         friends = int(parsed.get("friends", 2))
         car = str(parsed.get("car", "Aucun véhicule"))
         business = str(parsed.get("business", ""))
