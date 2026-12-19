@@ -371,9 +371,10 @@ func _build_ui() -> void:
     header.add_child(date)
     var update_button := Button.new()
     update_button.text = "⋮"
-    update_button.custom_minimum_size = Vector2(42, 40)
-    update_button.add_theme_font_size_override("font_size", 20)
-    update_button.pressed.connect(_check_for_updates.bind(true))
+    update_button.tooltip_text = "Mises à jour et téléchargements"
+    update_button.custom_minimum_size = Vector2(48, 44)
+    update_button.add_theme_font_size_override("font_size", 22)
+    update_button.pressed.connect(_open_update_menu)
     header.add_child(update_button)
 
     var divider := HSeparator.new()
@@ -2403,9 +2404,35 @@ func _load_game() -> void:
                 journal.append({"year": year, "text": str(entry)})
 
 
+func _open_update_menu() -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "LIFE PATH — MISES À JOUR"
+    dialog.dialog_text = "Que souhaites-tu faire ?"
+    dialog.ok_button_text = "VÉRIFIER"
+    dialog.cancel_button_text = "TÉLÉCHARGER"
+    dialog.get_ok_button().custom_minimum_size = Vector2(0, 52)
+    dialog.get_cancel_button().custom_minimum_size = Vector2(0, 52)
+    dialog.confirmed.connect(func():
+        dialog.queue_free()
+        _check_for_updates(true)
+    )
+    dialog.canceled.connect(func():
+        dialog.queue_free()
+        var result := OS.shell_open("https://github.com/thomasbertrand06260-hue/Life-path-android/actions")
+        if result != OK:
+            _show_update_message("Ouverture impossible", "Ouvre GitHub puis le dépôt LIFE-PATH, rubrique Actions.")
+    )
+    add_child(dialog)
+    dialog.popup_centered(_update_dialog_size(0.38))
+
+
 func _check_for_updates(show_dialog: bool = true) -> void:
     if _update_request_active or _update_download_active:
+        if show_dialog:
+            _show_update_message("Vérification en cours", "Une recherche ou un téléchargement est déjà en cours.")
         return
+    if show_dialog:
+        _show_update_message("Recherche de mise à jour", "Connexion à GitHub en cours…")
     _update_request_active = true
     var request := HTTPRequest.new()
     request.timeout = 20.0
