@@ -302,7 +302,6 @@ func _build_creation_screen() -> void:
         education = 0
         health = 100
         happiness = 75
-        energy = 100
         relationship = 50
         partner = "Célibataire"
         children = 0
@@ -754,7 +753,7 @@ func _activities_page() -> void:
     _button("📚 Lire et apprendre • études +1", _read_book)
     _button("🎮 Se divertir • bonheur +12", func(): _activity("Moment de détente", 0, 12))
         _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
-    _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", -5, 0, 8))
+    _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
     _title("ANIMAUX DOMESTIQUES")
@@ -781,7 +780,7 @@ func _study_page() -> void:
     _button("Étudier sérieusement", _study)
     _button("Suivre une formation professionnelle  • 450 €", _training, age >= 16)
     _button("Passer un diplôme supérieur  • 900 €", _higher_education, age >= 18)
-    _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
+    _button("Prendre une année de pause", func(): _activity("Année de pause", 0, 4))
 
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
