@@ -820,15 +820,25 @@ func _close_business() -> void:
     _save_game()
     _build_ui()
 
+func _business_monthly_net_estimate() -> int:
+    if business == "":
+        return 0
+    var gross := int(round(float(business_monthly_profit) * float(world_economy) / 100.0))
+    var payroll := business_employees * 1650
+    var associate_share := int(round(max(0, gross - payroll) * business_associates * 0.10))
+    return gross - payroll - associate_share - int(business_debt * 0.01)
+
+
 func _finance_page() -> void:
     _title("Banque et budget")
+    var monthly_business_net := _business_monthly_net_estimate()
     var annual_salary_income := salary * 12
-    var annual_business_estimate := business_monthly_profit * 12
+    var annual_business_estimate := monthly_business_net * 12
     var annual_housing_cost := int(round(monthly_cost * 12 * (1.0 + world_inflation / 100.0)))
     var annual_forecast := annual_salary_income + annual_business_estimate - annual_housing_cost
-    _card("COMPTE BANCAIRE", "%s € disponibles\nSalaire mensuel net : %s €\nBénéfice mensuel estimé : %s €\nCharges logement mensuelles : %s €" % [_money_text(money), _money_text(salary), _money_text(business_monthly_profit), _money_text(monthly_cost)])
-    _card("PRÉVISION SUR UNE ANNÉE", "Salaire annuel : +%s €\nBénéfice annuel estimé : +%s €\nCharges annuelles (inflation incluse) : -%s €\nRésultat prévisionnel : %s €" % [_money_text(annual_salary_income), _money_text(annual_business_estimate), _money_text(annual_housing_cost), _money_text(annual_forecast)])
-    _label("Les revenus et les charges récurrentes sont comptabilisés automatiquement lorsque tu fais avancer une année. Ne paie pas une deuxième fois les charges depuis cet écran.")
+    _card("COMPTE BANCAIRE", "%s € disponibles\\nSalaire mensuel net : %s €\\nRésultat mensuel estimé de l'entreprise : %s €\\nCharges logement mensuelles : %s €" % [_money_text(money), _money_text(salary), _money_text(monthly_business_net), _money_text(monthly_cost)])
+    _card("PRÉVISION SUR UNE ANNÉE", "Salaire annuel : +%s €\\nEntreprise (après salaires et associés) : %s €\\nCharges logement annuelles : -%s €\\nRésultat prévisionnel : %s €" % [_money_text(annual_salary_income), _money_text(annual_business_estimate), _money_text(annual_housing_cost), _money_text(annual_forecast)])
+    _label("Prévision indicative : le résultat réel de l'entreprise varie selon l'économie et les événements. Salaires, loyers et charges récurrentes sont comptabilisés au passage d'une année. Ne paie pas les charges une seconde fois ici.")
     _button("Épargner 100 €", _save_100, money >= 100)
     _button("Épargner 500 €", _save_500, money >= 500)
     _button("Faire un petit achat  • 80 €", func(): _purchase("Achat personnel", 80), money >= 80)
