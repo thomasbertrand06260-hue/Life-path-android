@@ -78,6 +78,41 @@ jobs:
           text = text.replace('keystore/release_user=""', f'keystore/release_user="{os.environ["KEY_ALIAS"]}"')
           text = text.replace('keystore/release_password=""', f'keystore/release_password="{os.environ["KEYSTORE_PASSWORD"]}"')
           path.write_text(text)
+          project = Path("project.godot")
+          project_text = project.read_text()
+          if 'config/version=' in project_text:
+              import re
+              project_text = re.sub(r'^config/version=.*
+
+      - name: Import and validate project
+        run: |
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
+
+      - name: Run startup smoke test
+        run: |
+          set -o pipefail
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --quit-after 5 2>&1 | tee /tmp/life-path-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load|ERROR:" /tmp/life-path-startup.log; then
+            echo "Startup smoke test detected runtime errors."
+            exit 1
+          fi
+
+      - name: Export signed Android APK
+        run: |
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --export-release Android build/LIFE-PATH.apk
+          test -s build/LIFE-PATH.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH.apk
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LIFE PATH ${{ github.ref_name }}
+          generate_release_notes: true
+          files: build/LIFE-PATH.apk
+, f'config/version="{version}"', project_text, flags=re.M)
+          else:
+              project_text = project_text.replace('[application]\\n', f'[application]\\nconfig/version="{version}"\\n', 1)
+          project.write_text(project_text)
           PY
 
       - name: Import and validate project
