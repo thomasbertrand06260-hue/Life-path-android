@@ -388,7 +388,7 @@ func _build_creation_screen() -> void:
     for child in get_children():
         child.queue_free()
     var bg := ColorRect.new()
-    bg.color = Color("#E3E7EC")
+    bg.color = Color("#101722")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var scroll := ScrollContainer.new()
@@ -407,7 +407,7 @@ func _build_creation_screen() -> void:
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     title.add_theme_font_size_override("font_size", 25)
-    title.add_theme_color_override("font_color", Color("#244F83"))
+    title.add_theme_color_override("font_color", Color("#72C7D0"))
     box.add_child(title)
     _creation_label(box, "Prénom")
     var name_input := LineEdit.new()
@@ -488,7 +488,7 @@ func _creation_label(parent: VBoxContainer, value: String) -> void:
     var label := Label.new()
     label.text = value
     label.add_theme_font_size_override("font_size", 16)
-    label.add_theme_color_override("font_color", Color("#244F83"))
+    label.add_theme_color_override("font_color", Color("#72C7D0"))
     parent.add_child(label)
 
 
@@ -543,7 +543,7 @@ func _build_ui() -> void:
         child.queue_free()
 
     var bg := ColorRect.new()
-    bg.color = Color("#E3E7EC")
+    bg.color = Color("#101722")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
 
@@ -562,7 +562,7 @@ func _build_ui() -> void:
     var brand := Label.new()
     brand.text = "LIFE PATH"
     brand.add_theme_font_size_override("font_size", 23)
-    brand.add_theme_color_override("font_color", Color("#202B38"))
+    brand.add_theme_color_override("font_color", Color("#E8EEF6"))
     header.add_child(brand)
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -570,7 +570,7 @@ func _build_ui() -> void:
     var date := Label.new()
     date.text = str(year) + "  •  " + str(age) + " ans"
     date.add_theme_font_size_override("font_size", 14)
-    date.add_theme_color_override("font_color", Color("#526170"))
+    date.add_theme_color_override("font_color", Color("#9AABC0"))
     header.add_child(date)
     var update_button := Button.new()
     update_button.text = "⋮"
@@ -581,7 +581,7 @@ func _build_ui() -> void:
     header.add_child(update_button)
 
     var divider := HSeparator.new()
-    divider.add_theme_color_override("color", Color("#C7CFD8"))
+    divider.add_theme_color_override("color", Color("#344458"))
     root.add_child(divider)
 
     var scroll := ScrollContainer.new()
@@ -612,8 +612,8 @@ func _build_ui() -> void:
 
     var nav_panel := PanelContainer.new()
     var nav_style := StyleBoxFlat.new()
-    nav_style.bg_color = Color("#F1F3F6")
-    nav_style.border_color = Color("#C7CFD8")
+    nav_style.bg_color = Color("#1B2635")
+    nav_style.border_color = Color("#344458")
     nav_style.border_width_top = 1
     nav_style.content_margin_left = 4
     nav_style.content_margin_right = 4
@@ -639,13 +639,13 @@ func _build_ui() -> void:
         b.custom_minimum_size = Vector2(0, 62)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         b.add_theme_font_size_override("font_size", 13)
-        b.add_theme_color_override("font_color", Color("#F1F3F6") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color("#526170"))
+        b.add_theme_color_override("font_color", Color("#1B2635") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color("#9AABC0"))
         var normal := StyleBoxFlat.new()
-        normal.bg_color = Color("#326F8D") if tab == str(item.tab) else Color("#F1F3F6")
+        normal.bg_color = Color("#167C86") if tab == str(item.tab) else Color("#1B2635")
         normal.set_corner_radius_all(10)
         b.add_theme_stylebox_override("normal", normal)
         var hover := normal.duplicate() as StyleBoxFlat
-        hover.bg_color = Color("#285D78") if tab == str(item.tab) else Color("#DCE2E9")
+        hover.bg_color = Color("#11636D") if tab == str(item.tab) else Color("#29394D")
         b.add_theme_stylebox_override("hover", hover)
         b.add_theme_stylebox_override("pressed", hover)
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
@@ -679,7 +679,7 @@ func _show_modal_panel(root: CanvasLayer, heading: String, description: String) 
     panel.custom_minimum_size = Vector2(320, 0)
     panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#F1F3F6")
+    style.bg_color = Color("#1B2635")
     style.set_corner_radius_all(18)
     style.content_margin_left = 18
     style.content_margin_right = 18
@@ -695,7 +695,7 @@ func _show_modal_panel(root: CanvasLayer, heading: String, description: String) 
     title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     title_label.add_theme_font_size_override("font_size", 21)
-    title_label.add_theme_color_override("font_color", Color("#326A9D"))
+    title_label.add_theme_color_override("font_color", Color("#72C7D0"))
     box.add_child(title_label)
     var body_label := Label.new()
     body_label.text = description
@@ -711,7 +711,7 @@ func _show_world_event_modal(root: CanvasLayer) -> void:
     first.text = str(active_world_event.get("a", "Choix 1"))
     first.custom_minimum_size.y = 50
     first.add_theme_font_size_override("font_size", 15)
-    first.modulate = Color("#326A9D") if event_choice_selected == 0 else Color.WHITE
+    first.modulate = Color("#72C7D0") if event_choice_selected == 0 else Color.WHITE
     first.pressed.connect(func():
         event_choice_selected = 0
         _build_ui()
@@ -721,7 +721,7 @@ func _show_world_event_modal(root: CanvasLayer) -> void:
     second.text = str(active_world_event.get("b", "Choix 2"))
     second.custom_minimum_size.y = 50
     second.add_theme_font_size_override("font_size", 15)
-    second.modulate = Color("#326A9D") if event_choice_selected == 1 else Color.WHITE
+    second.modulate = Color("#72C7D0") if event_choice_selected == 1 else Color.WHITE
     second.pressed.connect(func():
         event_choice_selected = 1
         _build_ui()
@@ -757,10 +757,10 @@ func _title(value: String) -> void:
     var l := Label.new()
     l.text = value
     l.add_theme_font_size_override("font_size", 21)
-    l.add_theme_color_override("font_color", Color("#244F83"))
+    l.add_theme_color_override("font_color", Color("#72C7D0"))
     page.add_child(l)
 
-func _label(value: String, size: int = 15, color: String = "#34465C") -> void:
+func _label(value: String, size: int = 15, color: String = "#B8C6D8") -> void:
     var l := Label.new()
     l.text = value
     l.add_theme_font_size_override("font_size", size)
@@ -771,7 +771,7 @@ func _label(value: String, size: int = 15, color: String = "#34465C") -> void:
 func _card(heading: String, body: String) -> void:
     var panel := PanelContainer.new()
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#F1F3F6")
+    style.bg_color = Color("#1B2635")
     style.set_corner_radius_all(14)
     style.content_margin_left = 12
     style.content_margin_right = 12
@@ -784,12 +784,12 @@ func _card(heading: String, body: String) -> void:
     panel.add_child(box)
     var h := Label.new()
     h.text = heading
-    h.add_theme_color_override("font_color", Color("#244F83"))
+    h.add_theme_color_override("font_color", Color("#72C7D0"))
     h.add_theme_font_size_override("font_size", 15)
     box.add_child(h)
     var body_label := Label.new()
     body_label.text = body
-    body_label.add_theme_color_override("font_color", Color("#263445"))
+    body_label.add_theme_color_override("font_color", Color("#E1E9F2"))
     body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(body_label)
 
@@ -801,12 +801,12 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     b.add_theme_font_size_override("font_size", 15)
-    b.add_theme_color_override("font_color", Color("#263445"))
+    b.add_theme_color_override("font_color", Color("#E1E9F2"))
     b.add_theme_color_override("font_hover_color", Color("#ffffff"))
-    b.add_theme_color_override("font_pressed_color", Color("#174A98"))
+    b.add_theme_color_override("font_pressed_color", Color("#B9EDF0"))
     var normal := StyleBoxFlat.new()
-    normal.bg_color = Color("#D8E1EB")
-    normal.border_color = Color("#AEBECD")
+    normal.bg_color = Color("#26384B")
+    normal.border_color = Color("#3B5068")
     normal.set_border_width_all(1)
     normal.set_corner_radius_all(12)
     normal.content_margin_left = 12
@@ -814,13 +814,13 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     normal.content_margin_top = 9
     normal.content_margin_bottom = 9
     var hover := normal.duplicate() as StyleBoxFlat
-    hover.bg_color = Color("#C8D6E5")
-    hover.border_color = Color("#6385A8")
+    hover.bg_color = Color("#334B63")
+    hover.border_color = Color("#5A91A8")
     var pressed := normal.duplicate() as StyleBoxFlat
-    pressed.bg_color = Color("#B7CADD")
+    pressed.bg_color = Color("#405A73")
     var disabled_style := normal.duplicate() as StyleBoxFlat
-    disabled_style.bg_color = Color("#E3E7EC")
-    disabled_style.border_color = Color("#C8D0DA")
+    disabled_style.bg_color = Color("#101722")
+    disabled_style.border_color = Color("#3B5068")
     b.add_theme_stylebox_override("normal", normal)
     b.add_theme_stylebox_override("hover", hover)
     b.add_theme_stylebox_override("pressed", pressed)
@@ -846,11 +846,11 @@ func _stat_bar(value: int) -> String:
 
 func _home_page() -> void:
     _title("Ma vie")
-    _label("Chaque année écrit un nouveau chapitre.", 14, "#596675")
+    _label("Chaque année écrit un nouveau chapitre.", 14, "#9AABC0")
 
     var profile := PanelContainer.new()
     var profile_style := StyleBoxFlat.new()
-    profile_style.bg_color = Color("#F1F3F6")
+    profile_style.bg_color = Color("#1B2635")
     profile_style.set_corner_radius_all(16)
     profile_style.content_margin_left = 16
     profile_style.content_margin_right = 16
@@ -864,12 +864,12 @@ func _home_page() -> void:
     var name_label := Label.new()
     name_label.text = "👤  " + character_name
     name_label.add_theme_font_size_override("font_size", 22)
-    name_label.add_theme_color_override("font_color", Color("#202B38"))
+    name_label.add_theme_color_override("font_color", Color("#E8EEF6"))
     profile_box.add_child(name_label)
     var details := Label.new()
     details.text = "%s  •  %s  •  %s" % [str(age) + " ans", birthplace, job]
     details.add_theme_font_size_override("font_size", 14)
-    details.add_theme_color_override("font_color", Color("#596675"))
+    details.add_theme_color_override("font_color", Color("#9AABC0"))
     details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     profile_box.add_child(details)
 
@@ -889,13 +889,13 @@ func _home_page() -> void:
     year_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     year_button.add_theme_font_size_override("font_size", 17)
     var year_style := StyleBoxFlat.new()
-    year_style.bg_color = Color("#326F8D")
+    year_style.bg_color = Color("#167C86")
     year_style.set_corner_radius_all(14)
     year_button.add_theme_stylebox_override("normal", year_style)
     var year_hover := year_style.duplicate() as StyleBoxFlat
-    year_hover.bg_color = Color("#285D78")
+    year_hover.bg_color = Color("#11636D")
     year_button.add_theme_stylebox_override("hover", year_hover)
-    year_button.add_theme_color_override("font_color", Color("#F1F3F6"))
+    year_button.add_theme_color_override("font_color", Color("#1B2635"))
     year_button.pressed.connect(_run_action_once.bind(_live_year))
     page.add_child(year_button)
 
@@ -1319,7 +1319,7 @@ func _assets_page() -> void:
             continue
         var panel := PanelContainer.new()
         var style := StyleBoxFlat.new()
-        style.bg_color = Color("#F1F3F6")
+        style.bg_color = Color("#1B2635")
         style.set_corner_radius_all(14)
         style.content_margin_left = 10
         style.content_margin_right = 10
@@ -1341,7 +1341,7 @@ func _assets_page() -> void:
         var heading := Label.new()
         heading.text = str(property.name)
         heading.add_theme_font_size_override("font_size", 18)
-        heading.add_theme_color_override("font_color", Color("#244F83"))
+        heading.add_theme_color_override("font_color", Color("#72C7D0"))
         card_box.add_child(heading)
         _property_card_label(card_box, str(property.rooms))
         _property_card_label(card_box, str(property.description))
@@ -1689,7 +1689,7 @@ func _property_card_label(parent: VBoxContainer, value: String) -> void:
     var label := Label.new()
     label.text = value
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    label.add_theme_color_override("font_color", Color("#34465C"))
+    label.add_theme_color_override("font_color", Color("#B8C6D8"))
     parent.add_child(label)
 
 func _property_action(property: Dictionary, action: String) -> void:
