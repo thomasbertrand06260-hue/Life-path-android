@@ -1,7 +1,6 @@
 extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
-const APP_VERSION := "2.1.0"
 const LATEST_RELEASE_API := "https://api.github.com/repos/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const RELEASES_PAGE := "https://github.com/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const JOBS := [
@@ -174,9 +173,9 @@ var _downloaded_update_path := ""
 func _ready() -> void:
     _load_game()
     _ensure_world()
+    _check_for_updates(false)
     if character_created:
         _build_ui()
-        _check_for_updates(false)
     else:
         _build_creation_screen()
 
@@ -2390,7 +2389,8 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
         if show_dialog:
             _show_update_message("Mise à jour", "La dernière version publiée ne possède pas de numéro valide.")
         return
-    if _is_newer_version(latest_version, APP_VERSION):
+    var installed_version := str(ProjectSettings.get_setting("application/config/version", "2.1.0"))
+    if _is_newer_version(latest_version, installed_version):
         var apk_url := ""
         var assets: Array = release.get("assets", [])
         for asset in assets:
@@ -2403,7 +2403,7 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
             return
         _download_update(apk_url, latest_version)
     elif show_dialog:
-        _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + APP_VERSION + ". Aucune mise à jour n'est disponible.")
+        _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + installed_version + ". Aucune mise à jour n'est disponible.")
 
 
 func _download_update(apk_url: String, latest_version: String) -> void:
