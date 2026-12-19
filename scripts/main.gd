@@ -1494,7 +1494,7 @@ func _resolve_world_event_if_needed() -> void:
         {"title":"Une formation professionnelle","description":"Un organisme propose une formation courte qui pourrait améliorer tes perspectives de carrière.","a":"M'inscrire • 250 €","b":"Refuser","kind":"training"},
         {"title":"Un souci de santé","description":"Tu ressens une fatigue inhabituelle. Tu peux consulter ou prendre du repos, avec des conséquences différentes.","a":"Consulter • 180 €","b":"Me reposer","kind":"health"},
         {"title":"Une tension familiale","description":"Un désaccord crée une distance avec un proche. Tu peux prendre le temps de discuter ou laisser passer.","a":"Dialoguer","b":"Laisser passer","kind":"family_conflict"},
-        {"title":"Une dépense imprévue","description":"Une réparation ou une facture imprévue arrive. Tu peux régler le problème tout de suite ou reporter la dépense.","a":"Régler • 220 €","b":"Reporter"}
+        {"title":"Une dépense imprévue","description":"Une réparation ou une facture imprévue arrive. Tu peux régler le problème tout de suite ou reporter la dépense.","a":"Régler • 220 €","b":"Reporter","kind":"expense"}
     ]
     active_world_event=events[randi_range(0,events.size()-1)]
     _log("Événement de vie : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
