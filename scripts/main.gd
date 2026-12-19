@@ -179,6 +179,16 @@ var life_path_version := 3
 var social_contacts: Array = []
 var family_relationships: Dictionary = {"Mère": 65, "Père": 60, "Fratrie": 55}
 var social_events_count := 0
+# Carrière V3 : performance, satisfaction, collègues et parcours professionnel.
+var career_level := 1
+var career_performance := 50
+var career_satisfaction := 60
+var boss_relationship := 50
+var colleague_relationship := 50
+var career_years := 0
+var career_contract := "Sans emploi"
+var career_history: Array = []
+var career_applications := 0
 var tab := "Accueil"
 var page: VBoxContainer
 var event_choice_selected := -1
@@ -770,6 +780,20 @@ func _study_page() -> void:
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
     _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
+    _title("PARCOURS PROFESSIONNEL")
+    _card("TON ÉVOLUTION", "Niveau : %d\\nPerformance : %d/100\\nSatisfaction : %d/100\\nRelation avec le responsable : %d/100\\nAmbiance avec les collègues : %d/100\\nAncienneté : %d an(s)\\nContrat : %s" % [career_level, career_performance, career_satisfaction, boss_relationship, colleague_relationship, career_years, career_contract])
+    if job != "Aucun":
+        _button("Préparer une promotion • travailler ses compétences", _career_train, energy >= 10)
+        _button("Demander une augmentation", _career_negotiate)
+        _button("Améliorer les relations avec les collègues", _career_teamwork)
+        _button("Discuter avec le responsable", _career_boss_meeting)
+        _button("Chercher une évolution dans l'entreprise", _career_seek_promotion)
+    _title("HISTORIQUE PROFESSIONNEL")
+    if career_history.is_empty():
+        _label("Ton parcours professionnel apparaîtra ici.")
+    else:
+        for entry in career_history:
+            _card(str(entry.get("year", year)) + " • " + str(entry.get("title", "Événement")), str(entry.get("detail", "")))
     _title("EMPLOIS SALARIÉS")
     if age < 16:
         _card("PAS ENCORE L’ÂGE DE TRAVAILLER", "À %d ans, tu es encore à l’école. Les premiers emplois salariés seront accessibles à partir de 16 ans dans le jeu. Tu peux étudier, jouer et développer tes compétences." % age)
@@ -1853,8 +1877,24 @@ func _live_year() -> void:
         happiness = max(0, happiness - 7)
         relationship = max(0, relationship - 4)
         _log("Tu as manqué de contacts sociaux cette année. Tu te sens isolé(e).")
+    if job != "Aucun":
+        career_years += 1
+        career_performance = clampi(career_performance + randi_range(-5, 7) + (discipline - 50) / 20, 0, 100)
+        career_satisfaction = clampi(career_satisfaction + randi_range(-4, 3), 0, 100)
+        if career_performance >= 75 and boss_relationship >= 55 and career_years >= 1 and randi_range(1, 100) <= 35:
+            career_level += 1
+            var promotion_raise := int(round(salary * 0.10))
+            salary += promotion_raise
+            career_history.append({"year": year, "title": "Promotion • niveau %d" % career_level, "detail": "Ton travail est reconnu. Augmentation de %d € net/mois." % promotion_raise})
+            _log("PROMOTION ! Tes résultats et tes relations t'ont permis de progresser. Salaire : %d €/mois." % salary)
+        elif career_performance < 20 and boss_relationship < 25 and randi_range(1, 100) <= 18:
+            career_contract = "Avertissement"
+            career_satisfaction = max(0, career_satisfaction - 8)
+            _log("Ton responsable t'a adressé un avertissement : tes résultats et les tensions au travail inquiètent l'entreprise.")
+        if career_satisfaction < 20:
+            _log("Tu ne te sens plus épanoui dans ton travail. Une discussion ou une reconversion pourrait s'imposer.")
     var salary_before := salary
-    if job != "Aucun" and randf_range(0.0, 1.0) < 0.18:
+    if job != "Aucun" and career_performance >= 55 and randf_range(0.0, 1.0) < 0.12:
         salary = int(round(salary * 1.05))
         _log("Promotion ou augmentation : ton salaire mensuel passe de %d € à %d €." % [salary_before, salary])
     elif job != "Aucun" and randf_range(0.0, 1.0) < 0.035:
@@ -1975,13 +2015,25 @@ func _choose_job(item: Dictionary) -> void:
         return
     job = str(item.name)
     salary = int(item.salary)
+    career_level = 1
+    career_performance = clampi(45 + discipline / 5 + intelligence / 10, 0, 100)
+    career_satisfaction = 60
+    boss_relationship = 50
+    colleague_relationship = 50
+    career_years = 0
+    career_contract = "CDI"
+    career_history.append({"year": year, "title": "Embauche : " + job, "detail": "Salaire de départ : " + str(salary) + " € net/mois."})
     _log("Tu as obtenu un poste de " + job + " avec un salaire de " + str(salary) + " € net par mois.")
     _save_game()
     _build_ui()
 
 func _quit_job() -> void:
+    if job != "Aucun":
+        career_history.append({"year": year, "title": "Fin de poste : " + job, "detail": "Tu as quitté ton emploi après %d an(s)." % career_years})
     job = "Aucun"
     salary = 0
+    career_contract = "Sans emploi"
+    career_years = 0
     _log("Tu as quitté ton emploi.")
     _save_game()
     _build_ui()
@@ -2481,6 +2533,69 @@ func _evolve_life_systems() -> void:
         _log("🏆 Tu as construit un parcours remarquable.")
 
 
+
+func _career_train() -> void:
+    if job == "Aucun" or energy < 10:
+        return
+    energy -= 10
+    career_performance = clampi(career_performance + randi_range(5, 10), 0, 100)
+    discipline = min(100, discipline + 2)
+    career_xp += 3
+    _log("Tu as travaillé tes compétences et préparé tes prochaines responsabilités. Performance : %d/100." % career_performance)
+    _save_game()
+    _build_ui()
+
+func _career_negotiate() -> void:
+    if job == "Aucun":
+        return
+    var chance := career_performance + boss_relationship + charisma - 100
+    if chance >= 65:
+        var increase := max(40, int(round(salary * 0.05)))
+        salary += increase
+        career_satisfaction = min(100, career_satisfaction + 5)
+        career_history.append({"year": year, "title": "Augmentation négociée", "detail": "+" + str(increase) + " € net/mois."})
+        _log("Ta demande est acceptée : +%d € net par mois." % increase)
+    else:
+        boss_relationship = max(0, boss_relationship - 5)
+        _log("Ton responsable refuse pour le moment. Améliore tes résultats et la relation professionnelle avant de renégocier.")
+    _save_game()
+    _build_ui()
+
+func _career_teamwork() -> void:
+    if job == "Aucun":
+        return
+    colleague_relationship = min(100, colleague_relationship + 12)
+    career_satisfaction = min(100, career_satisfaction + 4)
+    reputation = min(100, reputation + 2)
+    _log("Tu as aidé tes collègues et renforcé l'esprit d'équipe.")
+    _save_game()
+    _build_ui()
+
+func _career_boss_meeting() -> void:
+    if job == "Aucun":
+        return
+    boss_relationship = min(100, boss_relationship + 8)
+    career_satisfaction = min(100, career_satisfaction + 3)
+    _log("Tu as échangé avec ton responsable sur ton travail et tes objectifs.")
+    _save_game()
+    _build_ui()
+
+func _career_seek_promotion() -> void:
+    if job == "Aucun":
+        return
+    if career_performance >= 70 and boss_relationship >= 60 and career_years >= 1:
+        career_level += 1
+        var increase := max(75, int(round(salary * 0.08)))
+        salary += increase
+        career_performance = max(50, career_performance - 8)
+        career_history.append({"year": year, "title": "Évolution professionnelle • niveau %d" % career_level, "detail": "Nouvelles responsabilités. +%d € net/mois." % increase})
+        _log("Ta candidature interne est acceptée ! Tu prends de nouvelles responsabilités.")
+    else:
+        career_applications += 1
+        _log("Pas encore : il te faut au moins un an d'ancienneté, 70/100 en performance et 60/100 de relation avec ton responsable.")
+    _save_game()
+    _build_ui()
+
 func _social_contact_action(index: int, action: String) -> void:
     if index < 0 or index >= social_contacts.size():
         return
@@ -2590,7 +2705,12 @@ func _save_game() -> void:
         "life_achievements": life_achievements, "life_milestones": life_milestones, "life_events_seen": life_events_seen,
         "life_path_version": life_path_version,
         "social_contacts": social_contacts, "family_relationships": family_relationships,
-        "social_events_count": social_events_count
+        "social_events_count": social_events_count,
+        "career_level": career_level, "career_performance": career_performance,
+        "career_satisfaction": career_satisfaction, "boss_relationship": boss_relationship,
+        "colleague_relationship": colleague_relationship, "career_years": career_years,
+        "career_contract": career_contract, "career_history": career_history,
+        "career_applications": career_applications
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2654,6 +2774,16 @@ func _load_game() -> void:
             for family_role in family_relationships.keys():
                 family_relationships[family_role] = clampi(int(saved_family.get(family_role, family_relationships[family_role])), 0, 100)
         social_events_count = int(parsed.get("social_events_count", 0))
+        career_level = int(parsed.get("career_level", 1))
+        career_performance = clampi(int(parsed.get("career_performance", 50)), 0, 100)
+        career_satisfaction = clampi(int(parsed.get("career_satisfaction", 60)), 0, 100)
+        boss_relationship = clampi(int(parsed.get("boss_relationship", 50)), 0, 100)
+        colleague_relationship = clampi(int(parsed.get("colleague_relationship", 50)), 0, 100)
+        career_years = int(parsed.get("career_years", 0))
+        career_contract = str(parsed.get("career_contract", "CDI" if str(parsed.get("job", "Aucun")) != "Aucun" else "Sans emploi"))
+        var saved_career_history: Variant = parsed.get("career_history", [])
+        career_history = saved_career_history if saved_career_history is Array else []
+        career_applications = int(parsed.get("career_applications", 0))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
