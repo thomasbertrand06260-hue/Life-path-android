@@ -8,7 +8,7 @@ on:
     branches: [ "main", "master" ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -101,3 +101,21 @@ jobs:
           path: build/LIFE-PATH-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Android update
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cp build/LIFE-PATH-debug.apk build/LIFE-PATH.apk
+
+      - name: Create or update GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.1.1
+          name: LIFE PATH v2.1.1
+          body: |
+            LIFE PATH 2.1.1
+
+            - Interface claire et moderne avec une meilleure lisibilité.
+            - Correction du système de publication des mises à jour Android.
+          files: build/LIFE-PATH.apk
+          make_latest: true
