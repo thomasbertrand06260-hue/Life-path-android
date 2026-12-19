@@ -826,8 +826,8 @@ func _finance_page() -> void:
     var annual_business_estimate := business_monthly_profit * 12
     var annual_housing_cost := int(round(monthly_cost * 12 * (1.0 + world_inflation / 100.0)))
     var annual_forecast := annual_salary_income + annual_business_estimate - annual_housing_cost
-    _card("COMPTE BANCAIRE", "%s € disponibles\\nSalaire mensuel net : %s €\\nBénéfice mensuel estimé : %s €\\nCharges logement mensuelles : %s €" % [_money_text(money), _money_text(salary), _money_text(business_monthly_profit), _money_text(monthly_cost)])
-    _card("PRÉVISION SUR UNE ANNÉE", "Salaire annuel : +%s €\\nBénéfice annuel estimé : +%s €\\nCharges annuelles (inflation incluse) : -%s €\\nRésultat prévisionnel : %s €" % [_money_text(annual_salary_income), _money_text(annual_business_estimate), _money_text(annual_housing_cost), _money_text(annual_forecast)])
+    _card("COMPTE BANCAIRE", "%s € disponibles\nSalaire mensuel net : %s €\nBénéfice mensuel estimé : %s €\nCharges logement mensuelles : %s €" % [_money_text(money), _money_text(salary), _money_text(business_monthly_profit), _money_text(monthly_cost)])
+    _card("PRÉVISION SUR UNE ANNÉE", "Salaire annuel : +%s €\nBénéfice annuel estimé : +%s €\nCharges annuelles (inflation incluse) : -%s €\nRésultat prévisionnel : %s €" % [_money_text(annual_salary_income), _money_text(annual_business_estimate), _money_text(annual_housing_cost), _money_text(annual_forecast)])
     _label("Les revenus et les charges récurrentes sont comptabilisés automatiquement lorsque tu fais avancer une année. Ne paie pas une deuxième fois les charges depuis cet écran.")
     _button("Épargner 100 €", _save_100, money >= 100)
     _button("Épargner 500 €", _save_500, money >= 500)
