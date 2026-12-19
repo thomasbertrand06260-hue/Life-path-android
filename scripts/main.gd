@@ -1805,6 +1805,19 @@ func _visit_country(country_name: String, cost: int) -> void:
 func _ensure_world() -> void:
     if world_cities.is_empty():
         world_cities = [{"name":"Laragne-Montéglin","population":4200,"development":48,"housing":96},{"name":"Gap","population":41000,"development":64,"housing":112},{"name":"Sisteron","population":7600,"development":55,"housing":103},{"name":"Marseille","population":870000,"development":78,"housing":138},{"name":"Lyon","population":520000,"development":80,"housing":145},{"name":"Paris","population":2100000,"development":92,"housing":190}]
+    var international_cities: Array = [
+        {"name":"Barcelone","country":"Espagne","population":1660000,"development":78,"housing":125},
+        {"name":"Madrid","country":"Espagne","population":3300000,"development":82,"housing":132},
+        {"name":"Rome","country":"Italie","population":2750000,"development":76,"housing":128},
+        {"name":"Berlin","country":"Allemagne","population":3700000,"development":85,"housing":138},
+        {"name":"Londres","country":"Royaume-Uni","population":8900000,"development":88,"housing":175},
+        {"name":"Tokyo","country":"Japon","population":14000000,"development":94,"housing":190},
+        {"name":"Toronto","country":"Canada","population":2900000,"development":86,"housing":165},
+        {"name":"New York","country":"États-Unis","population":8400000,"development":92,"housing":210}
+    ]
+    for international_city in international_cities:
+        if _city_data(str(international_city.name)).is_empty():
+            world_cities.append(international_city)
     if world_population.is_empty():
         var names := ["Lucas","Emma","Hugo","Lina","Nathan","Chloé","Enzo","Manon","Jules","Sarah","Noah","Camille","Léo","Inès","Tom","Jade"]
         var jobs := ["Vendeur","Infirmier","Artisan","Chauffeur","Enseignant","Cuisinier","Développeur","Sans emploi","Étudiant","Commerçant"]
