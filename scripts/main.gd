@@ -1,7 +1,7 @@
 extends Control
 
 const SAVE_PATH := "user://life_path_save.json"
-const APP_VERSION := "2.1.0"
+const APP_VERSION := "2.1.1"
 const LATEST_RELEASE_API := "https://api.github.com/repos/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const RELEASES_PAGE := "https://github.com/thomasbertrand06260-hue/Life-path-android/releases/latest"
 const JOBS := [
