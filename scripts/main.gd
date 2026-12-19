@@ -208,6 +208,172 @@ var _update_request_active := false
 var _update_download_active := false
 var _downloaded_update_path := ""
 
+# LIFE PATH 4.0 — système de vie approfondi
+var mental_health := 75
+var energy_level := 75
+var lifestyle_balance := 55
+var debt_personal := 0
+var credit_score := 650
+var savings_goal := 0
+var savings_goal_name := ""
+var life_choices_count := 0
+var random_life_event_cooldown := 0
+var owned_vehicles: Array = []
+var qualifications: Array = []
+var life_legacy := 0
+
+func _evolve_deep_life_simulation() -> void:
+    mental_health = clampi(mental_health + int(round((happiness - 55) * 0.08)) - int(stress / 28), 0, 100)
+    energy_level = clampi(energy_level + int(round((fitness - 50) * 0.06)) - int(stress / 35), 0, 100)
+    lifestyle_balance = clampi(int(round((happiness + mental_health + energy_level) / 3.0)), 0, 100)
+    if mental_health < 25:
+        stress = mini(100, stress + 7)
+        _log("Ton moral est fragile. Tu devrais ralentir et prendre soin de toi.")
+    elif mental_health > 80:
+        stress = maxi(0, stress - 4)
+    if energy_level < 20:
+        health = maxi(0, health - 3)
+        _log("L'épuisement commence à affecter ta santé.")
+    if debt_personal > 0:
+        var interest := maxi(0, int(round(debt_personal * 0.045)))
+        debt_personal += interest
+        if money > 0:
+            var repayment := mini(money, mini(debt_personal, maxi(100, salary / 3)))
+            money -= repayment
+            debt_personal -= repayment
+    if savings_goal > 0 and money >= savings_goal:
+        life_legacy += 1
+        _log("🏆 Objectif d'épargne atteint : " + savings_goal_name + ".")
+        life_achievements.append("Objectif d'épargne : " + savings_goal_name)
+        savings_goal = 0
+        savings_goal_name = ""
+    if random_life_event_cooldown > 0:
+        random_life_event_cooldown -= 1
+    elif age >= 16 and randi_range(1, 100) <= 48:
+        _trigger_deep_life_event()
+        random_life_event_cooldown = 1
+
+func _trigger_deep_life_event() -> void:
+    var events: Array = []
+    if job != "Aucun":
+        events.append({"title":"Une opportunité professionnelle","body":"Un ancien collègue te recommande pour un poste mieux payé. Tu peux tenter ta chance, mais le changement comporte un risque.","left":"Tenter ma chance","right":"Rester prudent","kind":"career"})
+        events.append({"title":"Une période de surcharge","body":"Le travail devient plus intense. Accepter les heures supplémentaires rapporte de l'argent, mais augmente la fatigue.","left":"Accepter (+900 €)","right":"Préserver mon équilibre","kind":"workload"})
+    events.append({"title":"Une dépense imprévue","body":"Une réparation ou une facture inattendue arrive dans ta vie. Comment réagis-tu ?","left":"Payer immédiatement (−450 €)","right":"Échelonner la dépense","kind":"expense"})
+    events.append({"title":"Un nouveau départ","body":"Tu ressens le besoin de changer quelque chose dans ton quotidien. Prendre du temps pour toi peut améliorer ton moral.","left":"Faire une pause","right":"Garder mes habitudes","kind":"reset"})
+    events.append({"title":"Une rencontre marquante","body":"Tu fais la connaissance d'une personne qui pourrait devenir un contact important.","left":"Créer un lien","right":"Rester discret","kind":"social"})
+    var event: Dictionary = events[randi_range(0, events.size() - 1)]
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "ÉVÉNEMENT DE VIE — " + str(event.title)
+    dialog.dialog_text = str(event.body) + "\n\nChoisis une réaction. Ton choix aura des conséquences."
+    dialog.ok_button_text = str(event.left)
+    dialog.cancel_button_text = str(event.right)
+    dialog.confirmed.connect(func(): _apply_deep_life_choice(str(event.kind), true))
+    dialog.canceled.connect(func(): _apply_deep_life_choice(str(event.kind), false))
+    add_child(dialog)
+    dialog.popup_centered(_update_dialog_size(0.52))
+
+func _apply_deep_life_choice(kind: String, positive: bool) -> void:
+    life_choices_count += 1
+    match kind:
+        "career":
+            if positive:
+                career_performance = mini(100, career_performance + 10)
+                career_xp += 20
+                reputation = mini(100, reputation + 3)
+                _log("Tu as saisi une opportunité professionnelle. Tes efforts renforcent ton profil.")
+            else:
+                stress = maxi(0, stress - 4)
+                career_satisfaction = mini(100, career_satisfaction + 2)
+                _log("Tu as préféré conserver ta stabilité professionnelle.")
+        "workload":
+            if positive:
+                money += 900
+                stress = mini(100, stress + 12)
+                energy_level = maxi(0, energy_level - 10)
+                _log("Tu as accepté une surcharge de travail : +900 €, mais davantage de fatigue.")
+            else:
+                mental_health = mini(100, mental_health + 5)
+                energy_level = mini(100, energy_level + 4)
+                _log("Tu as refusé les heures supplémentaires pour préserver ton équilibre.")
+        "expense":
+            if positive:
+                money = maxi(0, money - 450)
+                _log("Tu as réglé immédiatement une dépense imprévue de 450 €.")
+            else:
+                debt_personal += 450
+                _log("Tu as échelonné une dépense de 450 €. Elle rejoint tes dettes personnelles.")
+        "reset":
+            if positive:
+                happiness = mini(100, happiness + 9)
+                mental_health = mini(100, mental_health + 10)
+                stress = maxi(0, stress - 12)
+                _log("Tu as pris du recul et retrouvé un peu d'équilibre.")
+            else:
+                discipline = mini(100, discipline + 2)
+                stress = mini(100, stress + 3)
+                _log("Tu as gardé tes habitudes et poursuivi tes objectifs.")
+        "social":
+            if positive:
+                charisma = mini(100, charisma + 2)
+                social_need = mini(100, social_need + 10)
+                reputation = mini(100, reputation + 2)
+                _log("Tu as développé une nouvelle relation et élargi ton réseau.")
+            else:
+                social_need = maxi(0, social_need - 2)
+                _log("Tu as choisi de ne pas donner suite à cette rencontre.")
+    _save_game()
+    _build_ui()
+
+func _set_savings_goal(goal_name: String, amount: int) -> void:
+    if amount <= 0:
+        return
+    savings_goal_name = goal_name
+    savings_goal = amount
+    _log("Nouvel objectif financier : " + goal_name + " (" + _money_text(amount) + " €).")
+    _save_game()
+    _build_ui()
+
+func _pay_personal_debt(amount: int) -> void:
+    var payment := mini(money, mini(debt_personal, amount))
+    if payment <= 0:
+        return
+    money -= payment
+    debt_personal -= payment
+    credit_score = mini(850, credit_score + int(payment / 250))
+    _log("Remboursement de dette : " + _money_text(payment) + " €. Dette restante : " + _money_text(debt_personal) + " €.")
+    _save_game()
+    _build_ui()
+
+func _deep_life_page() -> void:
+    _title("Équilibre de vie")
+    _card("🧠 Santé mentale", str(mental_health) + "/100\n" + _stat_bar(mental_health))
+    _card("⚡ Énergie", str(energy_level) + "/100\n" + _stat_bar(energy_level))
+    _card("⚖️ Équilibre personnel", str(lifestyle_balance) + "/100\n" + _stat_bar(lifestyle_balance))
+    _card("💳 Situation de crédit", "Dette personnelle : " + _money_text(debt_personal) + " €\nIndice de crédit : " + str(credit_score) + "/850")
+    if debt_personal > 0:
+        _button("Rembourser 250 € de dette", _pay_personal_debt.bind(250), money >= 250)
+        _button("Rembourser 1 000 € de dette", _pay_personal_debt.bind(1000), money >= 1)
+    _title("OBJECTIF FINANCIER")
+    if savings_goal > 0:
+        _card("🎯 " + savings_goal_name, "Objectif : " + _money_text(savings_goal) + " €\nArgent disponible : " + _money_text(money) + " €")
+    else:
+        _label("Choisis un objectif pour donner un cap à ton épargne.")
+        _button("Épargner pour un véhicule • 5 000 €", _set_savings_goal.bind("Mon véhicule", 5000))
+        _button("Épargner pour un logement • 20 000 €", _set_savings_goal.bind("Mon logement", 20000))
+        _button("Épargner pour un projet • 10 000 €", _set_savings_goal.bind("Mon projet", 10000))
+    _title("BILAN PERSONNEL")
+    _card("Décisions prises", str(life_choices_count) + " choix d'événements de vie\nRéussites financières : " + str(life_legacy))
+    _button("Prendre du temps pour soi", func():
+        happiness = mini(100, happiness + 8)
+        mental_health = mini(100, mental_health + 7)
+        stress = maxi(0, stress - 8)
+        energy_level = mini(100, energy_level + 3)
+        _log("Tu as pris du temps pour toi. Ton équilibre s'améliore.")
+        _save_game()
+        _build_ui()
+    )
+
+
 func _ready() -> void:
     _load_game()
     _ensure_world()
@@ -441,6 +607,7 @@ func _build_ui() -> void:
         "Profil": _profile_page()
         "Compétences": _skills_page()
         "Objectifs": _goals_page()
+        "Équilibre": _deep_life_page()
         _: _home_page()
 
     var nav_panel := PanelContainer.new()
@@ -739,6 +906,7 @@ func _home_page() -> void:
     _button("Mon profil et ma personnalité", func(): _go_to("Profil"))
     _button("Compétences et apprentissages", func(): _go_to("Compétences"))
     _button("Objectifs et réussites", func(): _go_to("Objectifs"))
+    _button("Équilibre, santé mentale et objectifs financiers", func(): _go_to("Équilibre"))
     _button("Personnaliser mon personnage", _customize_character)
     _button("Changer mon prénom", _change_name)
 
@@ -1838,6 +2006,7 @@ func _live_year() -> void:
     year += 1
     _generate_world_news()
     _evolve_life_systems()
+    _evolve_deep_life_simulation()
     _simulate_living_world()
     _age_family_generation()
     _resolve_world_event_if_needed()
@@ -2927,7 +3096,11 @@ func _save_game() -> void:
         "fitness": fitness, "stress": stress, "reputation": reputation, "career_xp": career_xp,
         "life_skill_xp": life_skill_xp, "life_skills": life_skills, "life_goals": life_goals,
         "life_achievements": life_achievements, "life_milestones": life_milestones, "life_events_seen": life_events_seen,
-        "life_path_version": life_path_version,
+        "life_path_version": 4,
+        "mental_health": mental_health, "energy_level": energy_level, "lifestyle_balance": lifestyle_balance,
+        "debt_personal": debt_personal, "credit_score": credit_score, "savings_goal": savings_goal,
+        "savings_goal_name": savings_goal_name, "life_choices_count": life_choices_count,
+        "random_life_event_cooldown": random_life_event_cooldown, "life_legacy": life_legacy,
         "social_contacts": social_contacts, "family_relationships": family_relationships,
         "social_events_count": social_events_count,
         "career_level": career_level, "career_performance": career_performance,
@@ -2995,6 +3168,16 @@ func _load_game() -> void:
         var saved_seen: Variant = parsed.get("life_events_seen", [])
         life_events_seen = saved_seen if saved_seen is Array else []
         life_path_version = int(parsed.get("life_path_version", 1))
+        mental_health = clampi(int(parsed.get("mental_health", 75)), 0, 100)
+        energy_level = clampi(int(parsed.get("energy_level", 75)), 0, 100)
+        lifestyle_balance = clampi(int(parsed.get("lifestyle_balance", 55)), 0, 100)
+        debt_personal = maxi(0, int(parsed.get("debt_personal", 0)))
+        credit_score = clampi(int(parsed.get("credit_score", 650)), 300, 850)
+        savings_goal = maxi(0, int(parsed.get("savings_goal", 0)))
+        savings_goal_name = str(parsed.get("savings_goal_name", ""))
+        life_choices_count = maxi(0, int(parsed.get("life_choices_count", 0)))
+        random_life_event_cooldown = maxi(0, int(parsed.get("random_life_event_cooldown", 0)))
+        life_legacy = maxi(0, int(parsed.get("life_legacy", 0)))
         var saved_contacts: Variant = parsed.get("social_contacts", [])
         social_contacts = saved_contacts if saved_contacts is Array else []
         var saved_family: Variant = parsed.get("family_relationships", family_relationships)
