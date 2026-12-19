@@ -93,7 +93,7 @@ jobs:
           replacements = {
               'keystore/release="build/life-path-release.keystore"': 'keystore/release="build/life-path-release.keystore"',
               'keystore/release_user=""': 'keystore/release_user="' + os.environ["ANDROID_KEY_ALIAS"] + '"',
-              'keystore/release_password=""': 'keystore/release_password="' + os.environ["ANDROID_KEY_PASSWORD"] + '"',
+              'keystore/release_password=""': 'keystore/release_password="' + os.environ["ANDROID_KEYSTORE_PASSWORD"] + '"',
               'package/signed=false': 'package/signed=true',
           }
           for old, new in replacements.items():
