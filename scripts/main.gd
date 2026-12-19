@@ -210,7 +210,6 @@ var _downloaded_update_path := ""
 
 # LIFE PATH 4.0 — système de vie approfondi
 var mental_health := 75
-var energy_level := 75
 var lifestyle_balance := 55
 var debt_personal := 0
 var credit_score := 650
@@ -224,16 +223,13 @@ var life_legacy := 0
 
 func _evolve_deep_life_simulation() -> void:
     mental_health = clampi(mental_health + int(round((happiness - 55) * 0.08)) - int(stress / 28), 0, 100)
-    energy_level = clampi(energy_level + int(round((fitness - 50) * 0.06)) - int(stress / 35), 0, 100)
-    lifestyle_balance = clampi(int(round((happiness + mental_health + energy_level) / 3.0)), 0, 100)
+    lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
     if mental_health < 25:
         stress = mini(100, stress + 7)
         _log("Ton moral est fragile. Tu devrais ralentir et prendre soin de toi.")
     elif mental_health > 80:
         stress = maxi(0, stress - 4)
-    if energy_level < 20:
         health = maxi(0, health - 3)
-        _log("L'épuisement commence à affecter ta santé.")
     if debt_personal > 0:
         var interest := maxi(0, int(round(debt_personal * 0.045)))
         debt_personal += interest
@@ -289,11 +285,9 @@ func _apply_deep_life_choice(kind: String, positive: bool) -> void:
             if positive:
                 money += 900
                 stress = mini(100, stress + 12)
-                energy_level = maxi(0, energy_level - 10)
                 _log("Tu as accepté une surcharge de travail : +900 €, mais davantage de fatigue.")
             else:
                 mental_health = mini(100, mental_health + 5)
-                energy_level = mini(100, energy_level + 4)
                 _log("Tu as refusé les heures supplémentaires pour préserver ton équilibre.")
         "expense":
             if positive:
@@ -347,7 +341,6 @@ func _pay_personal_debt(amount: int) -> void:
 func _deep_life_page() -> void:
     _title("Équilibre de vie")
     _card("🧠 Santé mentale", str(mental_health) + "/100\n" + _stat_bar(mental_health))
-    _card("⚡ Énergie", str(energy_level) + "/100\n" + _stat_bar(energy_level))
     _card("⚖️ Équilibre personnel", str(lifestyle_balance) + "/100\n" + _stat_bar(lifestyle_balance))
     _card("💳 Situation de crédit", "Dette personnelle : " + _money_text(debt_personal) + " €\nIndice de crédit : " + str(credit_score) + "/850")
     if debt_personal > 0:
@@ -367,7 +360,6 @@ func _deep_life_page() -> void:
         happiness = mini(100, happiness + 8)
         mental_health = mini(100, mental_health + 7)
         stress = maxi(0, stress - 8)
-        energy_level = mini(100, energy_level + 3)
         _log("Tu as pris du temps pour toi. Ton équilibre s'améliore.")
         _save_game()
         _build_ui()
@@ -3106,7 +3098,6 @@ func _save_game() -> void:
         "life_skill_xp": life_skill_xp, "life_skills": life_skills, "life_goals": life_goals,
         "life_achievements": life_achievements, "life_milestones": life_milestones, "life_events_seen": life_events_seen,
         "life_path_version": 4,
-        "mental_health": mental_health, "energy_level": energy_level, "lifestyle_balance": lifestyle_balance,
         "debt_personal": debt_personal, "credit_score": credit_score, "savings_goal": savings_goal,
         "savings_goal_name": savings_goal_name, "life_choices_count": life_choices_count,
         "random_life_event_cooldown": random_life_event_cooldown, "life_legacy": life_legacy,
@@ -3178,8 +3169,7 @@ func _load_game() -> void:
         life_events_seen = saved_seen if saved_seen is Array else []
         life_path_version = int(parsed.get("life_path_version", 1))
         mental_health = clampi(int(parsed.get("mental_health", 75)), 0, 100)
-        energy_level = clampi(int(parsed.get("energy_level", 75)), 0, 100)
-        lifestyle_balance = clampi(int(parsed.get("lifestyle_balance", 55)), 0, 100)
+    lifestyle_balance = clampi(int(round((happiness + mental_health) / 2.0)), 0, 100)
         debt_personal = maxi(0, int(parsed.get("debt_personal", 0)))
         credit_score = clampi(int(parsed.get("credit_score", 650)), 300, 850)
         savings_goal = maxi(0, int(parsed.get("savings_goal", 0)))
