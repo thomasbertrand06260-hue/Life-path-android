@@ -338,62 +338,48 @@ func _customize_character() -> void:
 func _build_ui() -> void:
     for child in get_children():
         child.queue_free()
+
     var bg := ColorRect.new()
-    bg.color = Color("#F4F6FA")
+    bg.color = Color("#F5F6F8")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
+
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 6)
+    root.add_theme_constant_override("separation", 0)
     root.add_theme_constant_override("margin_left", 12)
     root.add_theme_constant_override("margin_right", 12)
-    root.add_theme_constant_override("margin_top", 8)
+    root.add_theme_constant_override("margin_top", 10)
     root.add_theme_constant_override("margin_bottom", 8)
     add_child(root)
+
     var header := HBoxContainer.new()
+    header.add_theme_constant_override("separation", 8)
     root.add_child(header)
     var brand := Label.new()
-    brand.text = "◆ LIFE PATH"
-    brand.add_theme_font_size_override("font_size", 25)
-    brand.add_theme_color_override("font_color", Color("#2457A6"))
+    brand.text = "LIFE PATH"
+    brand.add_theme_font_size_override("font_size", 23)
+    brand.add_theme_color_override("font_color", Color("#263238"))
     header.add_child(brand)
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(spacer)
     var date := Label.new()
-    date.text = str(year) + " • " + str(age) + " ans"
-    date.add_theme_color_override("font_color", Color("#526174"))
-    date.add_theme_font_size_override("font_size", 15)
+    date.text = str(year) + "  •  " + str(age) + " ans"
+    date.add_theme_font_size_override("font_size", 14)
+    date.add_theme_color_override("font_color", Color("#68737D"))
     header.add_child(date)
     var update_button := Button.new()
-    update_button.text = "MAJ"
-    update_button.custom_minimum_size = Vector2(58, 38)
-    update_button.add_theme_font_size_override("font_size", 13)
+    update_button.text = "⋮"
+    update_button.custom_minimum_size = Vector2(42, 40)
+    update_button.add_theme_font_size_override("font_size", 20)
     update_button.pressed.connect(_check_for_updates.bind(true))
     header.add_child(update_button)
-    var subnav := HBoxContainer.new()
-    subnav.add_theme_constant_override("separation", 5)
-    root.add_child(subnav)
-    var subitems: Array = []
-    if tab in ["Activités", "Études", "Relations"]:
-        subitems = ["Activités", "Études", "Relations"]
-    elif tab in ["Carrière", "Finances"]:
-        subitems = ["Carrière", "Finances"]
-    elif tab in ["Patrimoine", "Monde"]:
-        subitems = ["Patrimoine", "Monde"]
-    elif tab == "Accueil":
-        subitems = ["Accueil", "Journal"]
-    else:
-        subitems = ["Journal", "Accueil"]
-    for item in subitems:
-        var sub := Button.new()
-        sub.text = str(item)
-        sub.custom_minimum_size = Vector2(0, 52)
-        sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        sub.add_theme_font_size_override("font_size", 15)
-        sub.modulate = Color("#2F6FCB") if tab == item else Color("#42536B")
-        sub.pressed.connect(_go_to.bind(str(item)))
-        subnav.add_child(sub)
+
+    var divider := HSeparator.new()
+    divider.add_theme_color_override("color", Color("#E2E5E8"))
+    root.add_child(divider)
+
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -401,8 +387,9 @@ func _build_ui() -> void:
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 13)
+    page.add_theme_constant_override("separation", 12)
     scroll.add_child(page)
+
     match tab:
         "Accueil": _home_page()
         "Activités": _activities_page()
@@ -414,36 +401,48 @@ func _build_ui() -> void:
         "Monde": _world_page()
         "Journal": _journal_page()
         _: _home_page()
+
     var nav_panel := PanelContainer.new()
     var nav_style := StyleBoxFlat.new()
-    nav_style.bg_color = Color("#E3E9F2")
-    nav_style.set_corner_radius_all(14)
-    nav_style.content_margin_left = 8
-    nav_style.content_margin_right = 8
-    nav_style.content_margin_top = 8
-    nav_style.content_margin_bottom = 8
+    nav_style.bg_color = Color("#FFFFFF")
+    nav_style.border_color = Color("#E2E5E8")
+    nav_style.border_width_top = 1
+    nav_style.content_margin_left = 4
+    nav_style.content_margin_right = 4
+    nav_style.content_margin_top = 6
+    nav_style.content_margin_bottom = 4
     nav_panel.add_theme_stylebox_override("panel", nav_style)
     root.add_child(nav_panel)
+
     var nav := GridContainer.new()
     nav.columns = 5
-    nav.add_theme_constant_override("h_separation", 6)
+    nav.add_theme_constant_override("h_separation", 3)
     nav_panel.add_child(nav)
     var groups := [
-        {"label":"⌂\\nAccueil","tab":"Accueil"},
-        {"label":"♥\\nVie","tab":"Activités"},
-        {"label":"★\\nTravail","tab":"Carrière"},
-        {"label":"◆\\nBiens","tab":"Patrimoine"},
-        {"label":"☰\\nJournal","tab":"Journal"}
+        {"label":"⌂\nAccueil","tab":"Accueil"},
+        {"label":"♡\nVie","tab":"Activités"},
+        {"label":"▣\nTravail","tab":"Carrière"},
+        {"label":"◆\nBiens","tab":"Patrimoine"},
+        {"label":"☰\nMenu","tab":"Journal"}
     ]
     for item in groups:
         var b := Button.new()
         b.text = str(item.label)
-        b.custom_minimum_size = Vector2(0, 78)
+        b.custom_minimum_size = Vector2(0, 62)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 15)
-        b.modulate = Color("#2F6FCB") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
+        b.add_theme_font_size_override("font_size", 13)
+        b.add_theme_color_override("font_color", Color("#FFFFFF") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color("#66717B"))
+        var normal := StyleBoxFlat.new()
+        normal.bg_color = Color("#3B82A0") if tab == str(item.tab) else Color("#FFFFFF")
+        normal.set_corner_radius_all(10)
+        b.add_theme_stylebox_override("normal", normal)
+        var hover := normal.duplicate() as StyleBoxFlat
+        hover.bg_color = Color("#32738D") if tab == str(item.tab) else Color("#F0F3F5")
+        b.add_theme_stylebox_override("hover", hover)
+        b.add_theme_stylebox_override("pressed", hover)
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
+
     if not active_world_event.is_empty():
         var modal_layer := CanvasLayer.new()
         modal_layer.layer = 10
@@ -633,17 +632,70 @@ func _run_action_once(action: Callable) -> void:
 func _unlock_actions() -> void:
     _action_locked = false
 
+func _stat_bar(value: int) -> String:
+    var filled := int(round(clampf(float(value), 0.0, 100.0) / 10.0))
+    return "●".repeat(filled) + "○".repeat(10 - filled)
+
 func _home_page() -> void:
-    _title("Ta vie, ton histoire")
-    _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
-    _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
-    _card("BESOINS QUOTIDIENS", "Alimentation : %d/100\nHygiène : %d/100\nVie sociale : %d/100" % [nutrition, hygiene, social_need])
-    _card("SITUATION", "Argent : %s €\nRevenu mensuel : %s €\nDépenses mensuelles : %s €\nConjoint : %s   Enfants : %d" % [_money_text(money), _money_text(salary), _money_text(monthly_cost), partner, children])
-    _button("⏩ Faire avancer d'une année", _live_year)
-    _card("🌍 ACTUALITÉS DU MONDE — " + str(year), latest_world_news + "\nÉconomie mondiale : %d/100 • Inflation : %.1f%% • Technologie : niveau %d" % [world_economy, world_inflation, world_tech])
-    _button("Personnaliser mon apparence et mon style", _customize_character)
-    _button("Modifier mon prénom", _change_name)
-    _label("Conseil : explore les rubriques pour construire ta vie.")
+    _title("Ma vie")
+    _label("Chaque année écrit un nouveau chapitre.", 14, "#77818A")
+
+    var profile := PanelContainer.new()
+    var profile_style := StyleBoxFlat.new()
+    profile_style.bg_color = Color("#FFFFFF")
+    profile_style.set_corner_radius_all(16)
+    profile_style.content_margin_left = 16
+    profile_style.content_margin_right = 16
+    profile_style.content_margin_top = 14
+    profile_style.content_margin_bottom = 14
+    profile.add_theme_stylebox_override("panel", profile_style)
+    page.add_child(profile)
+    var profile_box := VBoxContainer.new()
+    profile_box.add_theme_constant_override("separation", 5)
+    profile.add_child(profile_box)
+    var name_label := Label.new()
+    name_label.text = "👤  " + character_name
+    name_label.add_theme_font_size_override("font_size", 22)
+    name_label.add_theme_color_override("font_color", Color("#263238"))
+    profile_box.add_child(name_label)
+    var details := Label.new()
+    details.text = "%s  •  %s  •  %s" % [str(age) + " ans", birthplace, job]
+    details.add_theme_font_size_override("font_size", 14)
+    details.add_theme_color_override("font_color", Color("#77818A"))
+    details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    profile_box.add_child(details)
+
+    _title("MES STATISTIQUES")
+    _card("❤️ Santé  " + str(health) + "/100", _stat_bar(health))
+    _card("😊 Bonheur  " + str(happiness) + "/100", _stat_bar(happiness))
+    _card("⚡ Énergie  " + str(energy) + "/100", _stat_bar(energy))
+    _card("🤝 Relations  " + str(relationship) + "/100", _stat_bar(relationship))
+
+    _title("SITUATION PERSONNELLE")
+    _card("💶 Argent", _money_text(money) + " €\nRevenu mensuel : " + _money_text(salary) + " €")
+    _card("🏠 Logement", housing + "\nDépenses mensuelles : " + _money_text(monthly_cost) + " €")
+    _card("👨‍👩‍👧 Famille", partner + ((" • " + partner_name) if partner_name != "" else "") + "\nEnfants : " + str(children) + "  •  Amis : " + str(friends))
+
+    var year_button := Button.new()
+    year_button.text = "▶  VIVRE UNE ANNÉE DE PLUS"
+    year_button.custom_minimum_size.y = 62
+    year_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    year_button.add_theme_font_size_override("font_size", 17)
+    var year_style := StyleBoxFlat.new()
+    year_style.bg_color = Color("#3B82A0")
+    year_style.set_corner_radius_all(14)
+    year_button.add_theme_stylebox_override("normal", year_style)
+    var year_hover := year_style.duplicate() as StyleBoxFlat
+    year_hover.bg_color = Color("#32738D")
+    year_button.add_theme_stylebox_override("hover", year_hover)
+    year_button.add_theme_color_override("font_color", Color("#FFFFFF"))
+    year_button.pressed.connect(_run_action_once.bind(_live_year))
+    page.add_child(year_button)
+
+    _title("🌍 LE MONDE AUTOUR DE TOI")
+    _card("Actualités • " + str(year), latest_world_news)
+    _button("Personnaliser mon personnage", _customize_character)
+    _button("Changer mon prénom", _change_name)
 
 func _activities_page() -> void:
     _title("Activités et quotidien")
