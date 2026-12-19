@@ -919,15 +919,15 @@ func _home_page() -> void:
 
 func _activities_page() -> void:
     _title("Activités et quotidien")
-    _label("Tes choix influencent ton bonheur, ta santé et tes besoins.")
+    _label("Tes choix influencent ta vie, tes relations et ton état général.")
     _card("TON QUOTIDIEN", "Satiété : %d/100\nHygiène : %d/100\nBesoin de contacts : %d/100" % [nutrition, hygiene, social_need])
     _button("🥪 Préparer un repas • 8 €", _daily_meal, money >= 8)
     _button("🚿 Se laver et prendre soin de soi • gratuit", _daily_hygiene)
     _button("💬 Passer du temps avec ses proches • gratuit", _daily_social)
     _button("🛌 Faire une vraie nuit de repos", _daily_sleep)
-    _button("🏃 Faire du sport • santé +5, bonheur +5", func(): _activity("Sport", 5, 5))
-    _button("📚 Lire et apprendre • études +1", _read_book)
-    _button("🎮 Se divertir • bonheur +12", func(): _activity("Moment de détente", 0, 12))
+    _button("🏃 Faire du sport", func(): _activity("Sport", 5, 5))
+    _button("📚 Lire et apprendre", _read_book)
+    _button("🎮 Prendre un moment de détente", func(): _activity("Moment de détente", 0, 12))
     _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
     _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
@@ -1950,7 +1950,7 @@ func _choose_world_event(choice: int) -> void:
         if money>=60:
             money-=60
             happiness=min(100,happiness+12)
-            _log("Tu as participé au festival : bonheur +12.")
+            _log("Tu as participé au festival. Cette sortie t’a fait du bien et t’a changé les idées.")
         else:
             _log("Tu n'avais pas les 60 € nécessaires pour participer.")
     elif kind=="festival" and choice==1:
@@ -2072,7 +2072,7 @@ func _medical_check() -> void:
     if money<120: return
     money-=120
     health=min(100,health+10)
-    _log("Bilan médical effectué : santé +10.")
+    _log("Tu as effectué un bilan médical. Tu repars avec des conseils pour prendre soin de ta santé.")
     _save_game()
     _build_ui()
 
@@ -2274,7 +2274,7 @@ func _daily_meal() -> void:
     money -= 8
     nutrition = clampi(nutrition + 38, 0, 100)
     happiness = clampi(happiness + 2, 0, 100)
-    _log("Tu as préparé un repas équilibré. Satiété +38, dépenses : 8 €.")
+    _log("Tu as préparé un repas équilibré. Tu as de quoi tenir une bonne partie de la journée. Dépenses : 8 €.")
     _save_game()
     _build_ui()
 
@@ -2308,7 +2308,7 @@ func _daily_sleep() -> void:
 func _activity(label: String, health_change: int, happiness_change: int) -> void:
     health = clampi(health + health_change, 0, 100)
     happiness = clampi(happiness + happiness_change, 0, 100)
-    _log(label + ". Tes caractéristiques ont évolué.")
+    _log(label + " : tu as pris du temps pour toi. Tu te sens différemment après cette activité.")
     _save_game()
     _build_ui()
 
