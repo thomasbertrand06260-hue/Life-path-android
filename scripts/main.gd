@@ -99,7 +99,6 @@ var character_created := false
 var education := 0
 var health := 100
 var happiness := 75
-var energy := 100
 var nutrition := 75
 var hygiene := 80
 var social_need := 60
@@ -710,7 +709,6 @@ func _home_page() -> void:
     _title("MES STATISTIQUES")
     _card("❤️ Santé  " + str(health) + "/100", _stat_bar(health))
     _card("😊 Bonheur  " + str(happiness) + "/100", _stat_bar(happiness))
-    _card("⚡ Énergie  " + str(energy) + "/100", _stat_bar(energy))
     _card("🤝 Relations  " + str(relationship) + "/100", _stat_bar(relationship))
 
     _title("SITUATION PERSONNELLE")
@@ -746,17 +744,16 @@ func _home_page() -> void:
 
 func _activities_page() -> void:
     _title("Activités et quotidien")
-    _label("Tes choix influencent ton énergie, ton bonheur, ta santé et tes besoins.")
+    _label("Tes choix influencent ton bonheur, ta santé et tes besoins.")
     _card("TON QUOTIDIEN", "Satiété : %d/100\nHygiène : %d/100\nBesoin de contacts : %d/100" % [nutrition, hygiene, social_need])
     _button("🥪 Préparer un repas • 8 €", _daily_meal, money >= 8)
     _button("🚿 Se laver et prendre soin de soi • gratuit", _daily_hygiene)
     _button("💬 Passer du temps avec ses proches • gratuit", _daily_social)
     _button("🛌 Faire une vraie nuit de repos", _daily_sleep)
-    _button("🏃 Faire du sport  • énergie -15, santé +5", func(): _activity("Sport", -15, 5, 5))
-    _button("📚 Lire et apprendre  • énergie -10, études +1", _read_book)
-    _button("🎮 Se divertir  • énergie -5, bonheur +12", func(): _activity("Moment de détente", -5, 0, 12))
-    _button("😴 Se reposer  • énergie +25", func(): _activity("Repos", 25, 0, 3))
-    _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
+    _button("🏃 Faire du sport • santé +5, bonheur +5", func(): _activity("Sport", 5, 5))
+    _button("📚 Lire et apprendre • études +1", _read_book)
+    _button("🎮 Se divertir • bonheur +12", func(): _activity("Moment de détente", 0, 12))
+        _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
     _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", -5, 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
@@ -781,7 +778,7 @@ func _study_page() -> void:
     elif age >= 18 and education < 2: stage = "Études supérieures possibles"
     elif education >= 2: stage = "Formation qualifiante acquise"
     _card("PARCOURS SCOLAIRE", "Âge : %d ans\nÉtape : %s\nNiveau de qualification : %d" % [age, stage, education])
-    _button("Étudier sérieusement  • énergie -12", _study)
+    _button("Étudier sérieusement", _study)
     _button("Suivre une formation professionnelle  • 450 €", _training, age >= 16)
     _button("Passer un diplôme supérieur  • 900 €", _higher_education, age >= 18)
     _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
@@ -792,7 +789,7 @@ func _career_page() -> void:
     _title("PARCOURS PROFESSIONNEL")
     _card("TON ÉVOLUTION", "Niveau : %d\\nPerformance : %d/100\\nSatisfaction : %d/100\\nRelation avec le responsable : %d/100\\nAmbiance avec les collègues : %d/100\\nAncienneté : %d an(s)\\nContrat : %s" % [career_level, career_performance, career_satisfaction, boss_relationship, colleague_relationship, career_years, career_contract])
     if job != "Aucun":
-        _button("Préparer une promotion • travailler ses compétences", _career_train, energy >= 10)
+        _button("Préparer une promotion • travailler ses compétences", _career_train)
         _button("Demander une augmentation", _career_negotiate)
         _button("Améliorer les relations avec les collègues", _career_teamwork)
         _button("Discuter avec le responsable", _career_boss_meeting)
@@ -1689,9 +1686,9 @@ func _choose_world_event(choice: int) -> void:
         elif choice==0:
             _log("Tu n'avais pas les 180 € nécessaires pour consulter.")
         else:
-            energy=min(100,energy+10)
             health=max(0,health-3)
-            _log("Tu as pris du repos. Ton énergie remonte, mais la fatigue reste présente.")
+            happiness=max(0,happiness-2)
+            _log("Tu as choisi de ne pas consulter. Ton état de santé reste à surveiller.")
     elif kind=="family_conflict":
         if choice==0:
             relationship=min(100,relationship+8)
@@ -1760,7 +1757,6 @@ func _travel(destination: String,cost: int) -> void:
     if money<cost: return
     money-=cost
     happiness=min(100,happiness+18)
-    energy=min(100,energy+8)
     travel_history.append({"year":year,"destination":destination})
     _log("Voyage : "+destination+".")
     _save_game()
@@ -1941,7 +1937,6 @@ func _live_year() -> void:
     var income := salary * 12
     var costs := int(round(monthly_cost * 12 * (1.0 + world_inflation / 100.0)))
     money += income - costs
-    energy = min(100, energy + 25)
     if age >= 18 and housing == "Chez la famille":
         happiness = min(100, happiness + 1)
     if money < 0:
@@ -1994,15 +1989,15 @@ func _daily_social() -> void:
 
 
 func _daily_sleep() -> void:
-    energy = clampi(energy + 35, 0, 100)
     health = clampi(health + 1, 0, 100)
-    _log("Tu as pris le temps de bien dormir. Ton énergie remonte.")
+    happiness = min(100, happiness + 2)
+    stress = max(0, stress - 3)
+    _log("Tu as pris le temps de bien dormir. Ton moral et ton état général s'améliorent.")
     _save_game()
     _build_ui()
 
 
-func _activity(label: String, energy_change: int, health_change: int, happiness_change: int) -> void:
-    energy = clampi(energy + energy_change, 0, 100)
+func _activity(label: String, health_change: int, happiness_change: int) -> void:
     health = clampi(health + health_change, 0, 100)
     happiness = clampi(happiness + happiness_change, 0, 100)
     _log(label + ". Tes caractéristiques ont évolué.")
@@ -2010,7 +2005,6 @@ func _activity(label: String, energy_change: int, health_change: int, happiness_
     _build_ui()
 
 func _read_book() -> void:
-    energy = max(0, energy - 10)
     education += 1
     happiness = min(100, happiness + 2)
     _log("Tu as lu et développé tes connaissances. Niveau d'études : " + str(education) + ".")
@@ -2018,12 +2012,9 @@ func _read_book() -> void:
     _build_ui()
 
 func _study() -> void:
-    if energy < 12:
-        _log("Tu es trop fatigué pour étudier efficacement.")
-    else:
-        energy -= 12
-        education += 1
-        _log("Tu as progressé dans tes études. Niveau : " + str(education) + ".")
+    education += 1
+    intelligence = min(100, intelligence + 2)
+    _log("Tu as progressé dans tes études. Niveau : " + str(education) + ".")
     _save_game()
     _build_ui()
 
@@ -2465,7 +2456,6 @@ func _train_skill(skill_name: String, gain: int, cost: int) -> void:
     money -= cost
     life_skills[skill_name] = min(100, int(life_skills[skill_name]) + gain)
     life_skill_xp += gain * 10
-    energy = max(0, energy - 5)
     happiness = min(100, happiness + 2)
     _log("Tu as travaillé ta compétence « " + skill_name + " ». Nouveau niveau : " + str(life_skills[skill_name]) + "/100.")
     _check_life_goals()
@@ -2475,7 +2465,6 @@ func _train_skill(skill_name: String, gain: int, cost: int) -> void:
 func _life_meditate() -> void:
     stress = max(0, stress - 15)
     happiness = min(100, happiness + 5)
-    energy = min(100, energy + 5)
     _log("Tu as pris du temps pour toi. Ton stress diminue.")
     _save_game()
     _build_ui()
@@ -2483,7 +2472,6 @@ func _life_meditate() -> void:
 func _life_volunteer() -> void:
     reputation = min(100, reputation + 5)
     happiness = min(100, happiness + 4)
-    energy = max(0, energy - 8)
     life_skill_xp += 5
     _log("Tu as donné de ton temps à une association. Ta réputation progresse.")
     _check_life_goals()
@@ -2549,8 +2537,7 @@ func _evolve_life_systems() -> void:
     stress = clampi(stress + randi_range(-5, 8) + (10 if money < 0 else 0), 0, 100)
     if stress >= 75:
         happiness = max(0, happiness - 4)
-        energy = max(0, energy - 5)
-        _log("Le stress s'accumule et commence à peser sur ton moral et ton énergie.")
+        _log("Le stress s'accumule et commence à peser sur ton moral.")
     if fitness >= 70 and age < 65:
         health = min(100, health + 2)
     elif fitness < 25:
@@ -2618,7 +2605,7 @@ func _career_event_safe() -> void:
     match career_event_pending:
         "urgent_project":
             career_satisfaction = max(0, career_satisfaction - 2)
-            _log("Tu as choisi de ne pas prendre de responsabilités supplémentaires. Tu préserves ton énergie.")
+            _log("Tu as choisi de ne pas prendre de responsabilités supplémentaires.")
         "team_conflict":
             stress = max(0, stress - 2)
             _log("Tu restes neutre et évites de prendre parti dans le conflit.")
@@ -2709,9 +2696,8 @@ func _career_retraining_step() -> void:
     _build_ui()
 
 func _career_train() -> void:
-    if job == "Aucun" or energy < 10:
+    if job == "Aucun":
         return
-    energy -= 10
     career_performance = clampi(career_performance + randi_range(5, 10), 0, 100)
     discipline = min(100, discipline + 2)
     career_xp += 3
@@ -2865,7 +2851,7 @@ func _save_game() -> void:
     var data := {
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "housing": housing, "character_name": character_name, "education": education,
-        "health": health, "happiness": happiness, "energy": energy, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
+        "health": health, "happiness": happiness, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
@@ -2975,7 +2961,6 @@ func _load_game() -> void:
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
-        energy = int(parsed.get("energy", 100))
         nutrition = clampi(int(parsed.get("nutrition", 75)), 0, 100)
         hygiene = clampi(int(parsed.get("hygiene", 80)), 0, 100)
         social_need = clampi(int(parsed.get("social_need", 60)), 0, 100)
