@@ -70,19 +70,36 @@ jobs:
             exit 1
           fi
 
-      - name: Disable release signing for debug build
+      - name: Configure permanent Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Missing Android signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+          mkdir -p build
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > build/life-path-release.keystore
+          test -s build/life-path-release.keystore
           python3 - <<'PY'
           from pathlib import Path
+          import os
           path = Path("export_presets.cfg")
           text = path.read_text()
-          text = text.replace('keystore/release="build/life-path-release.keystore"', 'keystore/release=""')
-          text = text.replace('keystore/release_user=""', 'keystore/release_user=""')
-          text = text.replace('keystore/release_password=""', 'keystore/release_password=""')
-          text = text.replace('package/signed=false', 'package/signed=true')
+          replacements = {
+              'keystore/release="build/life-path-release.keystore"': 'keystore/release="build/life-path-release.keystore"',
+              'keystore/release_user=""': 'keystore/release_user="' + os.environ["ANDROID_KEY_ALIAS"] + '"',
+              'keystore/release_password=""': 'keystore/release_password="' + os.environ["ANDROID_KEYSTORE_PASSWORD"] + '"',
+              'package/signed=false': 'package/signed=true',
+          }
+          for old, new in replacements.items():
+              text = text.replace(old, new)
           path.write_text(text)
           PY
-
       - name: Export Android APK
         run: |
           mkdir -p build
