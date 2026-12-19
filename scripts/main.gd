@@ -2319,7 +2319,16 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
             release_notes = release_notes.substr(0, 700) + "…"
         var message := "Version actuelle : " + APP_VERSION + "\nNouvelle version : " + latest_version + "\n\n"
         message += release_notes if not release_notes.is_empty() else "Une nouvelle version de LIFE PATH est disponible."
-        _show_update_prompt(message)
+        var apk_url := ""
+        var assets: Array = release.get("assets", [])
+        for asset in assets:
+            if asset is Dictionary and str(asset.get("name", "")) == "LIFE-PATH.apk":
+                apk_url = str(asset.get("browser_download_url", ""))
+                break
+        if apk_url.begins_with("https://github.com/"):
+            _show_update_prompt(message, apk_url)
+        elif show_dialog:
+            _show_update_message("Mise à jour indisponible", "La nouvelle version existe, mais son fichier LIFE-PATH.apk est absent de la publication GitHub.")
     elif show_dialog:
         _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + APP_VERSION + ". Aucune mise à jour n'est disponible.")
 
@@ -2337,13 +2346,13 @@ func _is_newer_version(latest: String, current: String) -> bool:
     return false
 
 
-func _show_update_prompt(message: String) -> void:
+func _show_update_prompt(message: String, apk_url: String) -> void:
     var dialog := ConfirmationDialog.new()
     dialog.title = "MISE À JOUR DISPONIBLE"
-    dialog.dialog_text = message + "\n\nAndroid te demandera de confirmer l'installation après le téléchargement."
-    dialog.ok_button_text = "Voir la mise à jour"
+    dialog.dialog_text = message + "\n\nAppuie sur Télécharger pour récupérer directement l'APK. Android te demandera ensuite de confirmer l'installation."
+    dialog.ok_button_text = "Télécharger l'APK"
     dialog.cancel_button_text = "Plus tard"
-    dialog.confirmed.connect(func(): OS.shell_open(RELEASES_PAGE))
+    dialog.confirmed.connect(func(): OS.shell_open(apk_url))
     add_child(dialog)
     dialog.popup_centered(Vector2i(440, 420))
 
