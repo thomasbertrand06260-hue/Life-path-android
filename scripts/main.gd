@@ -753,7 +753,7 @@ func _activities_page() -> void:
     _button("🏃 Faire du sport • santé +5, bonheur +5", func(): _activity("Sport", 5, 5))
     _button("📚 Lire et apprendre • études +1", _read_book)
     _button("🎮 Se divertir • bonheur +12", func(): _activity("Moment de détente", 0, 12))
-        _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
+    _button("🍽️ Aller au restaurant  • 35 €", func(): _spend_activity("Restaurant", 35, 10))
     _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
