@@ -128,6 +128,12 @@ var business_employees := 0
 var business_associates := 0
 var business_level := 1
 var business_debt := 0
+var social_account_created := false
+var social_platform := "LifeNet"
+var social_followers := 0
+var social_posts: Array = []
+var social_reputation := 50
+var social_partnerships := 0
 var pets: Array = []
 var zoo_open := false
 var zoo_level := 0
@@ -604,6 +610,7 @@ func _build_ui() -> void:
         "Compétences": _skills_page()
         "Objectifs": _goals_page()
         "Équilibre": _deep_life_page()
+        "Réseaux": _social_page()
         _: _home_page()
 
     var nav_panel := PanelContainer.new()
@@ -1729,6 +1736,100 @@ func _property_action(property: Dictionary, action: String) -> void:
             _log("Tu as loué " + property_name + " pour " + str(rent_price) + " € par mois.")
         else:
             _log("Tu n'as pas assez d'argent pour payer le premier mois de location.")
+    _save_game()
+    _build_ui()
+
+func _social_page() -> void:
+    _title("Réseaux sociaux")
+    if not social_account_created:
+        _card("Créer ta présence en ligne", "Choisis ton univers, publie du contenu et construis une communauté. Ta réputation et tes publications influenceront ta progression.")
+        _button("Créer un compte LifeNet", func():
+            social_account_created = true
+            social_platform = "LifeNet"
+            _log("Tu viens d'ouvrir ton compte LifeNet. À toi de trouver ton public.")
+            _save_game()
+            _build_ui()
+        )
+        _button("Créer un compte Picsta", func():
+            social_account_created = true
+            social_platform = "Picsta"
+            _log("Ton compte Picsta est créé. Tes photos et tes projets peuvent maintenant être découverts.")
+            _save_game()
+            _build_ui()
+        )
+        _button("Créer une chaîne vidéo", func():
+            social_account_created = true
+            social_platform = "VidéoPlus"
+            _log("Tu as lancé ta chaîne vidéo. Il faudra publier régulièrement pour trouver ton audience.")
+            _save_game()
+            _build_ui()
+        )
+        return
+    _card("@" + character_name.to_lower() + " • " + social_platform, _money_text(social_followers) + " abonnés\nRéputation en ligne : " + str(social_reputation) + "/100\nPartenariats : " + str(social_partnerships))
+    _title("Créer du contenu")
+    _button("Publier une tranche de vie", _social_post.bind("quotidien"))
+    _button("Partager une passion ou un loisir", _social_post.bind("passion"))
+    _button("Publier un projet professionnel", _social_post.bind("professionnel"))
+    _button("Faire une vidéo tendance", _social_post.bind("tendance"))
+    _title("Opportunités")
+    _button("Étudier une proposition de partenariat", _social_partnership, social_followers >= 500)
+    _button("Faire une pause des réseaux", _social_break)
+    _title("Dernières publications")
+    if social_posts.is_empty():
+        _label("Tu n'as encore rien publié.")
+    else:
+        for post in social_posts.slice(maxi(0, social_posts.size() - 5)):
+            _card(str(post.get("title", "Publication")), str(post.get("story", "")))
+
+func _social_post(kind: String) -> void:
+    if not social_account_created:
+        return
+    var reach := randi_range(20, 180) + int(charisma * 1.5) + int(reputation * 0.4)
+    var story := ""
+    var title := ""
+    match kind:
+        "quotidien":
+            title = "Un moment de vie"
+            story = "Tu as partagé un instant de ton quotidien. Quelques personnes s'y reconnaissent et lancent la conversation."
+            reach += 30
+        "passion":
+            title = "Une passion partagée"
+            story = "Ta publication attire des personnes qui partagent tes centres d'intérêt."
+            reach += int(creativity * 1.2)
+        "professionnel":
+            title = "Un projet professionnel"
+            story = "Ton travail est remarqué par plusieurs personnes du secteur. Une nouvelle occasion pourrait se présenter."
+            reach += int(discipline * 1.4)
+        _:
+            title = "Une vidéo tendance"
+            story = "La vidéo circule davantage que prévu. Les réactions sont nombreuses, mais certains commentaires sont critiques."
+            reach += randi_range(80, 450)
+            social_reputation = clampi(social_reputation + randi_range(-3, 4), 0, 100)
+    var gained := maxi(1, int(reach * randf_range(0.35, 1.15)))
+    social_followers += gained
+    social_posts.append({"title": title, "story": story + " +" + str(gained) + " nouveaux abonnés."})
+    if social_posts.size() > 20:
+        social_posts.pop_front()
+    _log(story + " Ton compte gagne en visibilité.")
+    _save_game()
+    _build_ui()
+
+func _social_partnership() -> void:
+    if social_followers < 500:
+        return
+    var offer := randi_range(120, 650) + int(social_followers / 25)
+    if reputation < 25:
+        _log("Une marque hésite à travailler avec toi à cause de ta réputation.")
+    else:
+        money += offer
+        social_partnerships += 1
+        _log("Une marque te propose une collaboration rémunérée. Tu acceptes et touches " + _money_text(offer) + " €.")
+    _save_game()
+    _build_ui()
+
+func _social_break() -> void:
+    social_reputation = mini(100, social_reputation + 2)
+    _log("Tu prends tes distances avec les réseaux. Tu te concentres sur ta vie personnelle.")
     _save_game()
     _build_ui()
 
@@ -3198,7 +3299,7 @@ func _save_game() -> void:
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children, "children_profiles": children_profiles,
-        "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
+        "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt, "social_account_created": social_account_created, "social_platform": social_platform, "social_followers": social_followers, "social_posts": social_posts, "social_reputation": social_reputation, "social_partnerships": social_partnerships,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "family_events": family_events, "world_countries": world_countries, "visited_countries": visited_countries, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
@@ -3353,6 +3454,14 @@ func _load_game() -> void:
         business_associates = int(parsed.get("business_associates", 0))
         business_level = int(parsed.get("business_level", 1))
         business_debt = int(parsed.get("business_debt", 0))
+        social_account_created = bool(parsed.get("social_account_created", false))
+        social_platform = str(parsed.get("social_platform", "LifeNet"))
+        social_followers = int(parsed.get("social_followers", 0))
+        social_reputation = int(parsed.get("social_reputation", 50))
+        social_partnerships = int(parsed.get("social_partnerships", 0))
+        var saved_social_posts = parsed.get("social_posts", [])
+        if saved_social_posts is Array:
+            social_posts = saved_social_posts
         monthly_cost = int(parsed.get("monthly_cost", 0))
         world_economy = int(parsed.get("world_economy", 100))
         world_inflation = float(parsed.get("world_inflation", 2.0))
