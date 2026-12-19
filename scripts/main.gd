@@ -631,7 +631,7 @@ func _build_ui() -> void:
         {"label":"♡\nVie","tab":"Activités"},
         {"label":"⚒\nTravail","tab":"Carrière"},
         {"label":"⌂\nMaison","tab":"Patrimoine"},
-        {"label":"⚙\nMenu","tab":"Journal"}
+        {"label":"⋯\nMenu","tab":"Journal"}
     ]
     for item in groups:
         var b := Button.new()
