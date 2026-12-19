@@ -640,8 +640,9 @@ func _build_ui() -> void:
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         b.add_theme_font_size_override("font_size", 13)
         var selected := tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde")
-        b.add_theme_color_override("font_color", Color("#8FB7C3") if selected else Color("#9AABC0"))
-        b.add_theme_color_override("font_hover_color", Color("#DCE5EF"))
+        var icon_color := Color("#E56B75") if str(item.tab) == "Activités" else (Color("#79B8D2") if str(item.tab) == "Carrière" else (Color("#D4B477") if str(item.tab) == "Patrimoine" else (Color("#A99AD8") if str(item.tab) == "Journal" else Color("#9FB8C8"))))
+        b.add_theme_color_override("font_color", icon_color if selected else Color("#9AABC0"))
+        b.add_theme_color_override("font_hover_color", icon_color)
         var normal := StyleBoxFlat.new()
         normal.bg_color = Color("#1B2635")
         normal.border_color = Color("#344458")
