@@ -2774,7 +2774,7 @@ func _career_negotiate() -> void:
         return
     var chance := career_performance + boss_relationship + charisma - 100
     if chance >= 65:
-        var increase := max(40, int(round(salary * 0.05)))
+        var increase: int = max(40, int(round(salary * 0.05)))
         salary += increase
         career_satisfaction = min(100, career_satisfaction + 5)
         career_history.append({"year": year, "title": "Augmentation négociée", "detail": "+" + str(increase) + " € net/mois."})
@@ -2809,7 +2809,7 @@ func _career_seek_promotion() -> void:
         return
     if career_performance >= 70 and boss_relationship >= 60 and career_years >= 1:
         career_level += 1
-        var increase := max(75, int(round(salary * 0.08)))
+        var increase: int = max(75, int(round(salary * 0.08)))
         salary += increase
         career_performance = max(50, career_performance - 8)
         career_history.append({"year": year, "title": "Évolution professionnelle • niveau %d" % career_level, "detail": "Nouvelles responsabilités. +%d € net/mois." % increase})
@@ -2874,7 +2874,7 @@ func _evolve_social_network() -> void:
         var affection := int(contact.get("affection", 50))
         var trust := int(contact.get("trust", 50))
         var last_contact := int(contact.get("last_contact", year))
-        var years_without_contact := max(0, year - last_contact)
+        var years_without_contact: int = max(0, year - last_contact)
         if years_without_contact >= 2:
             affection = max(0, affection - min(8, years_without_contact))
             trust = max(0, trust - 2)
