@@ -154,6 +154,9 @@ var world_population: Array = []
 var world_cities: Array = []
 var active_world_event: Dictionary = {}
 var family_tree: Array = []
+var family_events: Array = []
+var world_countries: Array = []
+var visited_countries: Array = ["France"]
 var travel_history: Array = []
 var current_city := "Laragne-Montéglin"
 var city_development := 50
@@ -595,6 +598,7 @@ func _build_ui() -> void:
         "Relations": _relations_page()
         "Patrimoine": _assets_page()
         "Monde": _world_page()
+        "Famille": _family_page()
         "Journal": _journal_page()
         "Profil": _profile_page()
         "Compétences": _skills_page()
@@ -907,6 +911,8 @@ func _home_page() -> void:
     _button("Mon profil et ma personnalité", func(): _go_to("Profil"))
     _button("Compétences et apprentissages", func(): _go_to("Compétences"))
     _button("Objectifs et réussites", func(): _go_to("Objectifs"))
+    _button("Famille et générations", func(): _go_to("Famille"))
+    _button("Monde et pays", func(): _go_to("Monde"))
     _button("Équilibre, santé mentale et objectifs financiers", func(): _go_to("Équilibre"))
     _button("Personnaliser mon personnage", _customize_character)
     _button("Changer mon prénom", _change_name)
@@ -1739,6 +1745,63 @@ func _journal_page() -> void:
         _card("Année " + str(entry.get("year", year)), str(entry.get("text", "")))
 
 
+func _family_page() -> void:
+    _title("Famille et générations")
+    _label("Les proches vieillissent avec toi. Tes choix influencent les liens familiaux.")
+    _card("TON FOYER", "Statut : " + partner + ((" • " + partner_name) if partner_name != "" else "") + "\\nEnfants : " + str(children) + " • Membres suivis : " + str(family_tree.size()))
+    if age < 16:
+        _label("En grandissant, tu débloqueras les relations amoureuses, le couple et la parentalité.")
+    elif age < 18:
+        _label("Adolescence : les liens familiaux et les relations évoluent. La vie de couple sera disponible à l'âge adulte.")
+    else:
+        _label("Vie adulte : construire un foyer, entretenir les liens et accompagner les générations.")
+    _title("ENFANTS")
+    if children_profiles.is_empty():
+        _label("Tu n'as pas encore d'enfant dans cette partie.")
+    for i in range(children_profiles.size()):
+        var child: Dictionary = children_profiles[i]
+        _card(str(child.get("name", "Enfant")) + " • " + str(child.get("age", 0)) + " ans", "École : " + str(child.get("school", "À définir")) + "\\nAffection : " + str(child.get("affection", 60)) + "/100 • Confiance : " + str(child.get("trust", 60)) + "/100")
+        _button("Passer du temps avec " + str(child.get("name", "mon enfant")), _family_child_activity.bind(i, "time"), age >= 16)
+        _button("Encourager " + str(child.get("name", "mon enfant")), _family_child_activity.bind(i, "encourage"), age >= 16)
+    _title("ARBRE FAMILIAL")
+    for member in family_tree:
+        _card(str(member.get("name", "Membre")) + " • " + str(member.get("role", "Famille")), str(member.get("age", 0)) + " ans" + (" • décédé" if not bool(member.get("alive", true)) else "") + "\\nLien : " + str(member.get("bond", 60)) + "/100")
+    _title("ÉVÉNEMENTS FAMILIAUX")
+    if family_events.is_empty():
+        _label("Les grands moments de ta famille apparaîtront ici.")
+    for event in family_events:
+        _card(str(event.get("year", year)) + " • " + str(event.get("title", "Souvenir")), str(event.get("detail", "")))
+
+func _family_child_activity(index: int, action: String) -> void:
+    if index < 0 or index >= children_profiles.size():
+        return
+    var child: Dictionary = children_profiles[index]
+    if action == "time":
+        child["affection"] = clampi(int(child.get("affection", 60)) + 8, 0, 100)
+        child["trust"] = clampi(int(child.get("trust", 60)) + 5, 0, 100)
+        happiness = mini(100, happiness + 3)
+        _log("Tu as passé un moment important avec " + str(child.get("name", "ton enfant")) + ".")
+    else:
+        child["school_level"] = int(child.get("school_level", 0)) + 1
+        child["trust"] = clampi(int(child.get("trust", 60)) + 3, 0, 100)
+        _log("Tu as encouragé " + str(child.get("name", "ton enfant")) + " dans ses projets.")
+    child["last_activity"] = year
+    children_profiles[index] = child
+    _save_game()
+    _build_ui()
+
+func _visit_country(country_name: String, cost: int) -> void:
+    if age < 18 or money < cost:
+        return
+    money -= cost
+    if not visited_countries.has(country_name):
+        visited_countries.append(country_name)
+    happiness = mini(100, happiness + 12)
+    travel_history.append({"year": year, "destination": country_name})
+    _log("Tu as découvert " + country_name + ". Ce voyage rejoint ton histoire.")
+    _save_game()
+    _build_ui()
+
 func _ensure_world() -> void:
     if world_cities.is_empty():
         world_cities = [{"name":"Laragne-Montéglin","population":4200,"development":48,"housing":96},{"name":"Gap","population":41000,"development":64,"housing":112},{"name":"Sisteron","population":7600,"development":55,"housing":103},{"name":"Marseille","population":870000,"development":78,"housing":138},{"name":"Lyon","population":520000,"development":80,"housing":145},{"name":"Paris","population":2100000,"development":92,"housing":190}]
@@ -1750,6 +1813,34 @@ func _ensure_world() -> void:
             world_population.append({"name":names[i%names.size()] + str(i+1),"age":randi_range(18,70),"job":jobs[randi_range(0,jobs.size()-1)],"city":str(city.name),"happiness":randi_range(35,90)})
     if family_tree.is_empty():
         family_tree = [{"name":"Parent 1","role":"Parent","age":30,"alive":true},{"name":"Parent 2","role":"Parent","age":29,"alive":true}]
+    if world_countries.is_empty():
+        world_countries = [{"name":"France","cities":6,"development":70},{"name":"Espagne","cities":5,"development":68},{"name":"Italie","cities":5,"development":72},{"name":"Allemagne","cities":6,"development":82},{"name":"Royaume-Uni","cities":5,"development":80},{"name":"Japon","cities":6,"development":90},{"name":"Canada","cities":5,"development":78},{"name":"États-Unis","cities":8,"development":85}]
+
+func _evolve_family_relationships() -> void:
+    for i in range(family_tree.size()):
+        var member: Dictionary = family_tree[i]
+        if not bool(member.get("alive", true)):
+            continue
+        member["age"] = int(member.get("age", 0)) + 1
+        var bond := int(member.get("bond", 60))
+        if str(member.get("role", "")) == "Parent" and age > 30:
+            bond -= 1
+        elif str(member.get("role", "")) == "Enfant":
+            bond += 1 if int(member.get("age", 0)) < 18 else 0
+        member["bond"] = clampi(bond + randi_range(-2, 2), 0, 100)
+        family_tree[i] = member
+    if randi_range(1, 100) <= 18:
+        var moments := [
+            {"title":"Un repas en famille","detail":"Un moment partagé renforce les liens entre les générations."},
+            {"title":"Une nouvelle importante","detail":"Un proche partage un changement dans sa vie."},
+            {"title":"Un désaccord familial","detail":"Une discussion difficile demande de l’écoute et du temps."},
+            {"title":"Un anniversaire célébré","detail":"La famille se retrouve pour marquer une étape."}
+        ]
+        var moment: Dictionary = moments[randi_range(0, moments.size() - 1)]
+        family_events.append({"year":year,"title":moment.title,"detail":moment.detail})
+        if family_events.size() > 40:
+            family_events.pop_front()
+        _log("Famille : " + str(moment.title) + ". " + str(moment.detail))
 
 func _simulate_living_world() -> void:
     _ensure_world()
@@ -1914,6 +2005,13 @@ func _world_page() -> void:
     _title("Monde vivant")
     _ensure_world()
     _card("TA VILLE",current_city+" • développement "+str(city_development)+"/100 • indice immobilier "+str(city_housing_index))
+    _title("PAYS À DÉCOUVRIR")
+    _label("Les voyages à l’étranger se débloquent à 18 ans. Chaque destination enrichit ton parcours.")
+    var destinations := [{"name":"Espagne","cost":900,"detail":"Culture, plages et grandes villes"},{"name":"Italie","cost":1100,"detail":"Histoire, gastronomie et patrimoine"},{"name":"Allemagne","cost":1250,"detail":"Industrie et villes modernes"},{"name":"Royaume-Uni","cost":1450,"detail":"Grandes métropoles et traditions"},{"name":"Japon","cost":2600,"detail":"Technologie et culture"},{"name":"Canada","cost":3100,"detail":"Grands espaces et villes dynamiques"},{"name":"États-Unis","cost":3500,"detail":"Grand voyage et diversité des régions"}]
+    _card("PAYS VISITÉS", ", ".join(visited_countries))
+    for destination in destinations:
+        var country_name := str(destination.name)
+        _button(country_name + " • " + str(destination.detail) + " • " + _money_text(int(destination.cost)) + " €", _visit_country.bind(country_name, int(destination.cost)), age >= 18 and money >= int(destination.cost) and not visited_countries.has(country_name))
     _title("VILLES")
     for city in world_cities:
         var name:=str(city.get("name",""))
@@ -2010,6 +2108,7 @@ func _live_year() -> void:
     _evolve_deep_life_simulation()
     _simulate_living_world()
     _age_family_generation()
+    _evolve_family_relationships()
     _resolve_world_event_if_needed()
     var monthly_business_net := 0
     if business != "":
@@ -3089,7 +3188,7 @@ func _save_game() -> void:
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children, "children_profiles": children_profiles,
         "friends": friends, "car": car, "business": business, "business_monthly_profit": business_monthly_profit, "business_employees": business_employees, "business_associates": business_associates, "business_level": business_level, "business_debt": business_debt,
         "monthly_cost": monthly_cost, "journal": journal, "world_economy": world_economy, "world_inflation": world_inflation, "world_tech": world_tech, "world_climate": world_climate, "latest_world_news": latest_world_news, "world_news_history": world_news_history, "owned_properties": owned_properties, "rental_properties": rental_properties,
-        "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
+        "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "family_events": family_events, "world_countries": world_countries, "visited_countries": visited_countries, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
         "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created,
@@ -3179,6 +3278,10 @@ func _load_game() -> void:
         life_legacy = maxi(0, int(parsed.get("life_legacy", 0)))
         var saved_contacts: Variant = parsed.get("social_contacts", [])
         social_contacts = saved_contacts if saved_contacts is Array else []
+        var saved_family_events: Variant = parsed.get("family_events", [])
+        family_events = saved_family_events if saved_family_events is Array else []
+        var saved_visited_countries: Variant = parsed.get("visited_countries", ["France"])
+        visited_countries = saved_visited_countries if saved_visited_countries is Array else ["France"]
         var saved_family: Variant = parsed.get("family_relationships", family_relationships)
         if saved_family is Dictionary:
             for family_role in family_relationships.keys():
