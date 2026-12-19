@@ -196,6 +196,8 @@ var career_retraining_field := ""
 var career_retraining_progress := 0
 var career_warning_count := 0
 var career_unemployment_years := 0
+var career_event_pending := ""
+var career_event_year := 0
 var tab := "Accueil"
 var page: VBoxContainer
 var event_choice_selected := -1
@@ -808,6 +810,10 @@ func _career_page() -> void:
         if career_retraining_field != "":
             _card("RECONVERSION EN COURS", "Secteur visé : %s\\nProgression : %d/3" % [career_retraining_field, career_retraining_progress])
             _button("Suivre une étape de formation • 250 €", _career_retraining_step, money >= 250)
+    if job != "Aucun" and career_event_pending != "":
+        _card("ÉVÉNEMENT AU TRAVAIL", _career_event_description())
+        _button("M'impliquer et faire mes preuves", _career_event_positive)
+        _button("Privilégier la prudence", _career_event_safe)
     _title("HISTORIQUE PROFESSIONNEL")
     if career_history.is_empty():
         _label("Ton parcours professionnel apparaîtra ici.")
@@ -1906,6 +1912,11 @@ func _live_year() -> void:
     if job != "Aucun":
         career_unemployment_years = 0
         career_years += 1
+        if career_event_pending == "" and randi_range(1, 100) <= 45:
+            var work_events := ["urgent_project", "team_conflict", "new_training", "company_change"]
+            career_event_pending = work_events[randi_range(0, work_events.size() - 1)]
+            career_event_year = year
+            _log("Un événement professionnel demande ton attention. Consulte la rubrique Travail pour choisir comment réagir.")
         career_performance = clampi(career_performance + randi_range(-5, 7) + (discipline - 50) / 20, 0, 100)
         career_satisfaction = clampi(career_satisfaction + randi_range(-4, 3), 0, 100)
         if career_performance >= 75 and boss_relationship >= 55 and career_years >= 1 and randi_range(1, 100) <= 35:
@@ -2562,6 +2573,63 @@ func _evolve_life_systems() -> void:
 
 
 
+
+func _career_event_description() -> String:
+    match career_event_pending:
+        "urgent_project":
+            return "Un projet urgent arrive dans l'entreprise. Ton implication pourrait être remarquée, mais la charge de travail sera importante."
+        "team_conflict":
+            return "Une tension oppose deux collègues. Ta réaction peut influencer l'ambiance et ta réputation."
+        "new_training":
+            return "L'entreprise propose une formation interne. C'est une occasion de progresser, mais elle demande un effort supplémentaire."
+        "company_change":
+            return "L'entreprise réorganise ses équipes. Tu peux t'adapter et montrer ta polyvalence, ou rester prudent."
+    return "Une situation inattendue se présente au travail."
+
+func _career_event_positive() -> void:
+    if career_event_pending == "" or job == "Aucun":
+        return
+    match career_event_pending:
+        "urgent_project":
+            career_performance = min(100, career_performance + 12)
+            stress = min(100, stress + 10)
+            career_xp += 5
+            _log("Tu as pris en charge le projet urgent. Tes efforts sont remarqués, mais tu ressors fatigué.")
+        "team_conflict":
+            colleague_relationship = min(100, colleague_relationship + 12)
+            reputation = min(100, reputation + 5)
+            _log("Tu as aidé à apaiser le conflit. Les collègues apprécient ton attitude.")
+        "new_training":
+            intelligence = min(100, intelligence + 4)
+            career_performance = min(100, career_performance + 6)
+            career_xp += 6
+            _log("Tu as suivi la formation et renforcé tes compétences professionnelles.")
+        "company_change":
+            career_performance = min(100, career_performance + 8)
+            boss_relationship = min(100, boss_relationship + 5)
+            _log("Tu t'es adapté à la réorganisation et ton responsable l'a remarqué.")
+    career_event_pending = ""
+    _save_game()
+    _build_ui()
+
+func _career_event_safe() -> void:
+    if career_event_pending == "":
+        return
+    match career_event_pending:
+        "urgent_project":
+            career_satisfaction = max(0, career_satisfaction - 2)
+            _log("Tu as choisi de ne pas prendre de responsabilités supplémentaires. Tu préserves ton énergie.")
+        "team_conflict":
+            stress = max(0, stress - 2)
+            _log("Tu restes neutre et évites de prendre parti dans le conflit.")
+        "new_training":
+            _log("Tu déclines la formation pour le moment.")
+        "company_change":
+            _log("Tu conserves tes habitudes pendant la réorganisation.")
+    career_event_pending = ""
+    _save_game()
+    _build_ui()
+
 func _career_open_interview() -> void:
     if age < 16 or job != "Aucun":
         return
@@ -2820,7 +2888,7 @@ func _save_game() -> void:
         "career_interview_score": career_interview_score, "career_job_offer": career_job_offer,
         "career_job_offer_expiry": career_job_offer_expiry, "career_retraining_field": career_retraining_field,
         "career_retraining_progress": career_retraining_progress, "career_warning_count": career_warning_count,
-        "career_unemployment_years": career_unemployment_years
+        "career_unemployment_years": career_unemployment_years, "career_event_pending": career_event_pending, "career_event_year": career_event_year
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2902,6 +2970,8 @@ func _load_game() -> void:
         career_retraining_progress = int(parsed.get("career_retraining_progress", 0))
         career_warning_count = int(parsed.get("career_warning_count", 0))
         career_unemployment_years = int(parsed.get("career_unemployment_years", 0))
+        career_event_pending = str(parsed.get("career_event_pending", ""))
+        career_event_year = int(parsed.get("career_event_year", 0))
         education = int(parsed.get("education", 0))
         health = int(parsed.get("health", 100))
         happiness = int(parsed.get("happiness", 75))
