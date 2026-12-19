@@ -168,6 +168,8 @@ var year_report_pending := false
 var year_report_text := ""
 var _action_locked := false
 var _update_request_active := false
+var _update_download_active := false
+var _downloaded_update_path := ""
 
 func _ready() -> void:
     _load_game()
@@ -2351,11 +2353,11 @@ func _load_game() -> void:
 
 
 func _check_for_updates(show_dialog: bool = true) -> void:
-    if _update_request_active:
+    if _update_request_active or _update_download_active:
         return
     _update_request_active = true
     var request := HTTPRequest.new()
-    request.timeout = 12.0
+    request.timeout = 20.0
     add_child(request)
     request.request_completed.connect(_on_update_check_completed.bind(show_dialog, request))
     var headers := PackedStringArray([
@@ -2375,7 +2377,7 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
     request.queue_free()
     if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
         if show_dialog:
-            _show_update_message("Mise à jour", "Aucune version publique n'est disponible pour le moment, ou GitHub est inaccessible.")
+            _show_update_message("Mise à jour", "GitHub est inaccessible pour le moment. Réessaie plus tard.")
         return
     var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
     if not parsed is Dictionary:
@@ -2389,14 +2391,73 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
             _show_update_message("Mise à jour", "La dernière version publiée ne possède pas de numéro valide.")
         return
     if _is_newer_version(latest_version, APP_VERSION):
-        var release_notes := str(release.get("body", "")).strip_edges()
-        if release_notes.length() > 700:
-            release_notes = release_notes.substr(0, 700) + "…"
-        var message := "Version actuelle : " + APP_VERSION + "\nNouvelle version : " + latest_version + "\n\n"
-        message += release_notes if not release_notes.is_empty() else "Une nouvelle version de LIFE PATH est disponible."
-        _show_update_prompt(message)
+        var apk_url := ""
+        var assets: Array = release.get("assets", [])
+        for asset in assets:
+            if asset is Dictionary and str(asset.get("name", "")).to_lower().ends_with(".apk"):
+                apk_url = str(asset.get("browser_download_url", ""))
+                break
+        if apk_url.is_empty():
+            if show_dialog:
+                _show_update_message("Mise à jour indisponible", "La version " + latest_version + " est publiée, mais son fichier APK n'est pas encore disponible.")
+            return
+        _download_update(apk_url, latest_version)
     elif show_dialog:
         _show_update_message("LIFE PATH est à jour", "Tu utilises la version " + APP_VERSION + ". Aucune mise à jour n'est disponible.")
+
+
+func _download_update(apk_url: String, latest_version: String) -> void:
+    if _update_download_active:
+        return
+    _update_download_active = true
+    var update_dir := ProjectSettings.globalize_path("user://updates")
+    var dir_error := DirAccess.make_dir_recursive_absolute(update_dir)
+    if dir_error != OK and dir_error != ERR_ALREADY_EXISTS:
+        _update_download_active = false
+        _show_update_message("Téléchargement impossible", "Impossible de préparer le dossier de mise à jour.")
+        return
+    _downloaded_update_path = update_dir.path_join("LIFE-PATH-" + latest_version + ".apk")
+    var request := HTTPRequest.new()
+    request.timeout = 180.0
+    request.download_file = _downloaded_update_path
+    add_child(request)
+    request.request_completed.connect(_on_update_download_completed.bind(latest_version, request))
+    var error := request.request(apk_url)
+    if error != OK:
+        _update_download_active = false
+        request.queue_free()
+        _show_update_message("Téléchargement impossible", "Le téléchargement n'a pas pu démarrer. Vérifie ta connexion puis réessaie.")
+
+
+func _on_update_download_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray, latest_version: String, request: HTTPRequest) -> void:
+    _update_download_active = false
+    request.queue_free()
+    if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+        _show_update_message("Échec du téléchargement", "La mise à jour n'a pas pu être téléchargée complètement. Tu peux réessayer au prochain démarrage.")
+        return
+    if not FileAccess.file_exists(_downloaded_update_path):
+        _show_update_message("Fichier introuvable", "Le téléchargement est terminé, mais le fichier APK est introuvable.")
+        return
+    var apk := FileAccess.open(_downloaded_update_path, FileAccess.READ)
+    if apk == null or apk.get_length() < 1024 * 1024:
+        _show_update_message("Fichier invalide", "Le fichier téléchargé semble incomplet. Aucune installation n'a été lancée.")
+        return
+    _show_download_ready(latest_version)
+
+
+func _show_download_ready(latest_version: String) -> void:
+    var dialog := ConfirmationDialog.new()
+    dialog.title = "MISE À JOUR TÉLÉCHARGÉE"
+    dialog.dialog_text = "LIFE PATH " + latest_version + " est prêt à être installé.\n\nAndroid va te demander d'autoriser l'installation de cette application si ce n'est pas déjà fait. Ta sauvegarde locale est conservée lors d'une mise à jour compatible."
+    dialog.ok_button_text = "Installer la mise à jour"
+    dialog.cancel_button_text = "Plus tard"
+    dialog.confirmed.connect(func():
+        var result := OS.shell_open("file://" + _downloaded_update_path)
+        if result != OK:
+            _show_update_message("Installation à ouvrir manuellement", "APK téléchargé ici : " + _downloaded_update_path + "\nOuvre-le avec le gestionnaire de fichiers Android pour lancer l'installation.")
+    )
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(440, 360))
 
 
 func _is_newer_version(latest: String, current: String) -> bool:
@@ -2410,17 +2471,6 @@ func _is_newer_version(latest: String, current: String) -> bool:
         if latest_number < current_number:
             return false
     return false
-
-
-func _show_update_prompt(message: String) -> void:
-    var dialog := ConfirmationDialog.new()
-    dialog.title = "MISE À JOUR DISPONIBLE"
-    dialog.dialog_text = message + "\n\nAndroid te demandera de confirmer l'installation après le téléchargement."
-    dialog.ok_button_text = "Voir la mise à jour"
-    dialog.cancel_button_text = "Plus tard"
-    dialog.confirmed.connect(func(): OS.shell_open(RELEASES_PAGE))
-    add_child(dialog)
-    dialog.popup_centered(Vector2i(440, 420))
 
 
 func _show_update_message(heading: String, message: String) -> void:
