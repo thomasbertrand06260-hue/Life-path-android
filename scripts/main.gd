@@ -1821,7 +1821,6 @@ func _evolve_family_relationships() -> void:
         var member: Dictionary = family_tree[i]
         if not bool(member.get("alive", true)):
             continue
-        member["age"] = int(member.get("age", 0)) + 1
         var bond := int(member.get("bond", 60))
         if str(member.get("role", "")) == "Parent" and age > 30:
             bond -= 1
@@ -3278,8 +3277,12 @@ func _load_game() -> void:
         life_legacy = maxi(0, int(parsed.get("life_legacy", 0)))
         var saved_contacts: Variant = parsed.get("social_contacts", [])
         social_contacts = saved_contacts if saved_contacts is Array else []
+        var saved_world_countries: Variant = parsed.get("world_countries", [])
+        world_countries = saved_world_countries if saved_world_countries is Array else []
         var saved_family_events: Variant = parsed.get("family_events", [])
         family_events = saved_family_events if saved_family_events is Array else []
+        var saved_family_tree: Variant = parsed.get("family_tree", [])
+        family_tree = saved_family_tree if saved_family_tree is Array else []
         var saved_visited_countries: Variant = parsed.get("visited_countries", ["France"])
         visited_countries = saved_visited_countries if saved_visited_countries is Array else ["France"]
         var saved_family: Variant = parsed.get("family_relationships", family_relationships)
