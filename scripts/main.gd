@@ -1724,13 +1724,13 @@ func _live_year() -> void:
         happiness = min(100, happiness + 1)
     if money < 0:
         happiness = max(0, happiness - 8)
+    _log("Bilan annuel : salaire reçu " + _money_text(income) + " € (" + _money_text(salary) + " € net/mois), dépenses personnelles " + _money_text(costs) + " €. Variation du compte : " + _money_text(income - costs) + " €.")
     if age == 3: _log("Tu fais tes premiers pas vers l'école maternelle.")
     elif age == 6: _log("Tu entres à l'école primaire.")
     elif age == 11: _log("Tu entres au collège.")
     elif age == 15: _log("Tu entres au lycée.")
     elif age == 18: _log("Tu deviens majeur. De nouvelles possibilités s'ouvrent.")
     elif age == 60: _log("Tu atteins une nouvelle étape de ta vie.")
-    else: _log("Une année s'est écoulée. Revenus salariés : %d €, dépenses personnelles : %d €." % [income, costs])
     if age >= 80 and randi_range(1, 100) <= 12:
         health = max(0, health - 5)
         _log("Avec l'âge, ta santé demande davantage d'attention.")
@@ -1847,9 +1847,17 @@ func _job_field() -> String:
     return "Aucun"
 
 func _choose_housing(item: Dictionary) -> void:
+    var previous_housing_cost := 0
+    var next_housing_cost := int(item.get("cost", 0))
+    for option in HOUSING:
+        if str(option.get("name", "")) == housing:
+            previous_housing_cost = int(option.get("cost", 0))
+            break
+    # monthly_cost also contains recurring costs for pets, children and vehicles.
+    # Replace only the housing portion instead of erasing those other expenses.
+    monthly_cost = max(0, monthly_cost - previous_housing_cost + next_housing_cost)
     housing = str(item.name)
-    monthly_cost = int(item.cost)
-    _log("Tu as choisi le logement : " + housing + ". Charge mensuelle : " + str(monthly_cost) + " €.")
+    _log("Tu as choisi le logement : " + housing + ". Coût du logement : " + str(next_housing_cost) + " €/mois. Total des charges récurrentes : " + str(monthly_cost) + " €/mois.")
     _save_game()
     _build_ui()
 
