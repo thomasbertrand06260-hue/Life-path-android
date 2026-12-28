@@ -675,6 +675,11 @@ func _build_ui() -> void:
         modal_layer.layer = 10
         add_child(modal_layer)
         _show_year_report_modal(modal_layer)
+    elif not life_event_pending.is_empty():
+        var modal_layer := CanvasLayer.new()
+        modal_layer.layer = 10
+        add_child(modal_layer)
+        _show_life_event_modal(modal_layer)
 
 func _go_to_group(destination: String) -> void:
     _go_to(destination)
