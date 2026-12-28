@@ -763,6 +763,73 @@ func _show_year_report_modal(root: CanvasLayer) -> void:
     )
     box.add_child(confirm)
 
+func _generate_life_event() -> void:
+    if not life_event_pending.is_empty() or randi_range(1, 100) > 72:
+        return
+    var choices: Array = []
+    var title := ""
+    var body := ""
+    if age < 12:
+        title = "Une amitié à l'école"
+        body = "Un nouvel élève arrive dans ta classe et semble un peu perdu. Comment réagis-tu ?"
+        choices = [{"text":"L'inviter à jouer","result":"Une amitié pourrait commencer.","effects":{"charisma":3,"relationship":5,"happiness":4}},{"text":"L'aider à découvrir l'école","result":"Tu gagnes sa confiance.","effects":{"reputation":3,"discipline":2}},{"text":"Rester avec ton groupe","result":"Tu gardes tes habitudes.","effects":{"happiness":1}}]
+    elif age < 18:
+        title = "La pression du groupe"
+        body = "Tes amis veulent que tu fasses quelque chose qui ne te ressemble pas."
+        choices = [{"text":"Dire non et assumer","result":"Tu affirmes ta personnalité.","effects":{"discipline":4,"reputation":3,"stress":-2}},{"text":"Suivre pour être accepté","result":"Tu te rapproches du groupe.","effects":{"relationship":3,"happiness":2,"stress":4}},{"text":"Proposer une autre idée","result":"Tu trouves un compromis.","effects":{"charisma":4,"relationship":2}}]
+    elif age < 26:
+        title = "Une rencontre inattendue"
+        body = "Lors d'une sortie, tu rencontres quelqu'un avec qui le courant passe."
+        choices = [{"text":"Proposer de se revoir","result":"Une nouvelle relation commence peut-être.","effects":{"charisma":4,"relationship":5,"happiness":4}},{"text":"Prendre le temps de discuter","result":"Vous apprenez à vous connaître.","effects":{"charisma":3,"mental_health":2}},{"text":"Rester concentré sur tes projets","result":"Tu privilégies tes objectifs.","effects":{"discipline":3}}]
+    elif age < 60:
+        title = "Un tournant professionnel"
+        body = "Ton quotidien commence à te peser. Une possibilité de changement se présente."
+        choices = [{"text":"Tenter une reconversion","result":"Tu investis dans ton avenir.","effects":{"money":-700,"education":1,"intelligence":3,"stress":5}},{"text":"Négocier de meilleures conditions","result":"Tu défends tes intérêts.","effects":{"money":500,"reputation":2,"charisma":2}},{"text":"Garder ta stabilité","result":"Tu privilégies la sécurité.","effects":{"mental_health":4,"stress":-4}}]
+    else:
+        title = "Un nouveau chapitre"
+        body = "Tu as davantage de temps pour toi. Une activité pourrait donner un nouvel élan à tes journées."
+        choices = [{"text":"Rejoindre une association","result":"Tu rencontres de nouvelles personnes.","effects":{"relationship":5,"happiness":4,"health":2}},{"text":"Transmettre ton expérience","result":"Ton savoir-faire aide les plus jeunes.","effects":{"reputation":5,"charisma":3}},{"text":"Profiter du calme","result":"Tu retrouves de la sérénité.","effects":{"mental_health":5,"stress":-5}}]
+    life_event_pending = {"title":title,"body":body,"choices":choices}
+
+func _resolve_life_event(choice_index: int) -> void:
+    if life_event_pending.is_empty():
+        return
+    var choices: Array = life_event_pending.get("choices", [])
+    if choice_index < 0 or choice_index >= choices.size():
+        return
+    var choice: Dictionary = choices[choice_index]
+    var effects: Dictionary = choice.get("effects", {})
+    money += int(effects.get("money", 0))
+    health = clampi(health + int(effects.get("health", 0)), 0, 100)
+    happiness = clampi(happiness + int(effects.get("happiness", 0)), 0, 100)
+    intelligence = clampi(intelligence + int(effects.get("intelligence", 0)), 0, 100)
+    discipline = clampi(discipline + int(effects.get("discipline", 0)), 0, 100)
+    charisma = clampi(charisma + int(effects.get("charisma", 0)), 0, 100)
+    reputation = clampi(reputation + int(effects.get("reputation", 0)), 0, 100)
+    relationship = clampi(relationship + int(effects.get("relationship", 0)), 0, 100)
+    stress = clampi(stress + int(effects.get("stress", 0)), 0, 100)
+    mental_health = clampi(mental_health + int(effects.get("mental_health", 0)), 0, 100)
+    education += int(effects.get("education", 0))
+    life_choices_count += 1
+    life_event_history.append({"year":year,"age":age,"title":str(life_event_pending.get("title", "Événement")),"choice":str(choice.get("text", "")),"result":str(choice.get("result", ""))})
+    if life_event_history.size() > 100:
+        life_event_history.pop_front()
+    _log(str(life_event_pending.get("title", "Événement")) + " — " + str(choice.get("text", "")) + ". " + str(choice.get("result", "")))
+    life_event_pending = {}
+    _save_game()
+    _build_ui()
+
+func _show_life_event_modal(root: CanvasLayer) -> void:
+    var box := _show_modal_panel(root, "UN MOMENT DE TA VIE • " + str(life_event_pending.get("title", "Événement")), str(life_event_pending.get("body", "")) + "\n\nQue décides-tu ?")
+    var choices: Array = life_event_pending.get("choices", [])
+    for index in range(choices.size()):
+        var choice: Dictionary = choices[index]
+        var button := Button.new()
+        button.text = str(choice.get("text", "Continuer"))
+        button.custom_minimum_size.y = 54
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.pressed.connect(_resolve_life_event.bind(index))
+        box.add_child(button)
 func _go_to(destination: String) -> void:
     tab = destination
     _build_ui()
