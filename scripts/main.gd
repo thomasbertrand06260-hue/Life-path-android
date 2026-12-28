@@ -1665,7 +1665,15 @@ func _resolve_world_event_if_needed() -> void:
     var events := [
         {"title":"Une entreprise locale recrute","description":"Une nouvelle société ouvre dans ta région.","a":"Postuler","b":"Passer","kind":"job"},
         {"title":"Un festival arrive en ville","description":"Les commerces attendent des visiteurs.","a":"Participer • 60 €","b":"Tenir un stand • 300 €","kind":"festival"},
-        {"title":"Un proche a besoin de soutien","description":"Un membre de ta famille traverse une période difficile.","a":"Aider • 100 €","b":"Prendre des nouvelles","kind":"family"}
+        {"title":"Un proche a besoin de soutien","description":"Un membre de ta famille traverse une période difficile.","a":"Aider • 100 €","b":"Prendre des nouvelles","kind":"family"},
+        {"title":"Une opportunité d'investissement","description":"Un commerce cherche un associé pour se développer.","a":"Investir • 1 000 €","b":"Décliner","kind":"investment"},
+        {"title":"Une proposition médiatique","description":"Une émission populaire souhaite t'inviter grâce à ta notoriété.","a":"Accepter","b":"Refuser","kind":"media"},
+        {"title":"Une campagne municipale","description":"Un candidat local te propose de rejoindre son équipe.","a":"Rejoindre","b":"Rester neutre","kind":"politics"},
+        {"title":"Un contrôle judiciaire","description":"Une ancienne affaire revient dans l'actualité. Tu dois régulariser ta situation.","a":"Payer les frais • 400 €","b":"Ignorer","kind":"legal"},
+        {"title":"Un héritage inattendu","description":"Un membre éloigné de ta famille te lègue une petite somme.","a":"Accepter l'héritage","b":"Refuser","kind":"inheritance"},
+        {"title":"Un concours international","description":"Une compétition peut faire décoller ta carrière et ta réputation.","a":"Participer • 250 €","b":"Passer","kind":"contest"},
+        {"title":"Une panne importante","description":"Un équipement ou un bien nécessite des réparations urgentes.","a":"Réparer • 600 €","b":"Reporter","kind":"repair"},
+        {"title":"Une rencontre marquante","description":"Une personne importante entre dans ta vie.","a":"Faire connaissance","b":"Garder ses distances","kind":"meeting"}
     ]
     active_world_event=events[randi_range(0,events.size()-1)]
     _log("Événement mondial : "+str(active_world_event.title)+". Une décision t'attend dans l'onglet Monde.")
@@ -1692,6 +1700,41 @@ func _choose_world_event(choice: int) -> void:
         else:
             relationship=min(100,relationship+4)
         _log("Tu as soutenu un proche et renforcé les liens familiaux.")
+    elif kind=="investment" and choice==0 and money>=1000:
+        money-=1000
+        business_monthly_profit += 250
+        _log("Ton investissement soutient un commerce local et rapporte un potentiel de 250 € par mois.")
+    elif kind=="media" and choice==0:
+        _gain_fame(randi_range(8,22),"Médias","Tu as participé à une émission populaire")
+    elif kind=="politics" and choice==0:
+        political_role = "Militant local"
+        political_support = min(100,political_support+12)
+        _log("Tu rejoins une équipe de campagne locale.")
+    elif kind=="legal" and choice==0 and money>=400:
+        money-=400
+        _log("Tu as réglé les frais liés à ton dossier judiciaire.")
+    elif kind=="legal" and choice==1:
+        criminal_record.append({"year":year,"offence":"Non-respect d'une convocation","sentence":0})
+        _log("Tu ignores la convocation. Ton dossier judiciaire est aggravé.")
+    elif kind=="inheritance" and choice==0:
+        var legacy := randi_range(500,5000)
+        money+=legacy
+        _log("Tu acceptes un héritage de "+_money_text(legacy)+" €.")
+    elif kind=="contest" and choice==0 and money>=250:
+        money-=250
+        if randi_range(1,100)<=45:
+            _gain_fame(18,"Compétition","Tu as remporté une compétition")
+            money+=1200
+        else:
+            _log("Tu as participé à la compétition sans atteindre le podium.")
+    elif kind=="repair" and choice==0 and money>=600:
+        money-=600
+        health=min(100,health+2)
+        _log("Les réparations urgentes sont terminées.")
+    elif kind=="meeting" and choice==0:
+        friends+=1
+        relationship=min(100,relationship+5)
+        _log("Une nouvelle rencontre devient une relation amicale.")
     else:
         _log("Tu as laissé passer cette occasion.")
     active_world_event={}
