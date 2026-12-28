@@ -2531,7 +2531,7 @@ func _political_election() -> void:
 
 func _commit_offence() -> void:
     if age < 16 or prison_years > 0: return
-    var offence := ["Dégradation de biens","Fraude","Vol fictif"][randi_range(0,2)]
+    var offence: String = ["Dégradation de biens","Fraude","Vol fictif"][randi_range(0,2)]
     var caught := randi_range(1,100) <= 55
     if caught:
         var sentence := randi_range(1,4)
