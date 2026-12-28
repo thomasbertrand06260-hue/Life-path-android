@@ -774,7 +774,11 @@ func _generate_life_event() -> void:
     var choices: Array = []
     var title := ""
     var body := ""
-    if age < 12:
+    if age < 6:
+        title = "Tes premiers pas vers l'autonomie"
+        body = "Tu commences à découvrir le monde qui t'entoure. Ta famille t'encourage à essayer de nouvelles choses."
+        choices = [{"text":"Découvrir une nouvelle activité","result":"Tu gagnes en curiosité et en confiance.","effects":{"intelligence":2,"happiness":4,"charisma":1}},{"text":"Passer du temps avec ta famille","result":"Les liens familiaux se renforcent.","effects":{"relationship":4,"mental_health":3}},{"text":"Essayer seul et à ton rythme","result":"Tu apprends à faire confiance à tes capacités.","effects":{"discipline":2,"happiness":2}}]
+    elif age < 12:
         title = "Une amitié à l'école"
         body = "Un nouvel élève arrive dans ta classe et semble un peu perdu. Comment réagis-tu ?"
         choices = [{"text":"L'inviter à jouer","result":"Une amitié pourrait commencer.","effects":{"charisma":3,"relationship":5,"happiness":4}},{"text":"L'aider à découvrir l'école","result":"Tu gagnes sa confiance.","effects":{"reputation":3,"discipline":2}},{"text":"Rester avec ton groupe","result":"Tu gardes tes habitudes.","effects":{"happiness":1}}]
