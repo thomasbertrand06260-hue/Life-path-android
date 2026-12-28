@@ -80,6 +80,9 @@ const HOUSING := [
     {"name":"Maison","cost":1450}
 ]
 var age := 0
+var fame := 0
+var fame_followers := 0
+var fame_path := "Aucun"
 var year := 2026
 var money := 0
 var job := "Aucun"
@@ -734,6 +737,13 @@ func _activities_page() -> void:
     _button("🌳 Sortir au parc  • gratuit", func(): _activity("Sortie au parc", -5, 0, 8))
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
+    _title("DEVENIR CÉLÈBRE")
+    _card("NOTORIÉTÉ", "Statut : %s\\nPopularité : %d/1000\\nAbonnés : %s\\nDomaine : %s" % [_fame_title(), fame, _money_text(fame_followers), fame_path])
+    _label("Construis ta notoriété avec des vidéos, des castings, la musique ou le sport. La célébrité arrive progressivement : certains contenus peuvent devenir viraux.")
+    _button("📱 Publier une vidéo", _fame_video, age >= 13)
+    _button("🎬 Passer un casting", _fame_audition, age >= 16)
+    _button("🎵 Sortir un morceau • 150 €", _fame_music, age >= 16 and money >= 150)
+    _button("🏆 Participer à une compétition", _fame_competition, age >= 12)
     _title("ANIMAUX DOMESTIQUES")
     _card("MES COMPAGNONS", "Animaux : %d" % pets.size())
     _button("Adopter un chien • 250 €", _adopt_pet.bind("Chien", 250), age >= 6 and money >= 250)
@@ -744,6 +754,79 @@ func _activities_page() -> void:
         var pet: Dictionary = pets[pet_index]
         _card(str(pet.get("name", "Animal")) + " • " + str(pet.get("kind", "Compagnon")), "Santé : %d/100 • Bonheur : %d/100" % [int(pet.get("health", 100)), int(pet.get("happiness", 70))])
         _button("Nourrir et jouer avec " + str(pet.get("name", "mon animal")) + " • 15 €", _care_pet.bind(pet_index), money >= 15)
+
+
+func _fame_title() -> String:
+    if fame >= 700: return "Icône mondiale"
+    if fame >= 400: return "Célébrité internationale"
+    if fame >= 200: return "Star nationale"
+    if fame >= 75: return "Personnalité montante"
+    if fame >= 25: return "Connu localement"
+    return "Anonyme"
+
+
+func _gain_fame(points: int, path: String, activity: String) -> void:
+    fame = clampi(fame + points, 0, 1000)
+    fame_followers += randi_range(points * 8, points * 35)
+    fame_path = path
+    happiness = clampi(happiness + 3, 0, 100)
+    _log(activity + " : +" + str(points) + " points de popularité. Statut : " + _fame_title() + ".")
+    if randf() < 0.12:
+        var viral_bonus := randi_range(25, 90)
+        fame = clampi(fame + viral_bonus, 0, 1000)
+        var new_followers := randi_range(500, 5000)
+        fame_followers += new_followers
+        _log("Ton contenu devient viral ! +" + str(viral_bonus) + " points de popularité et " + _money_text(new_followers) + " nouveaux abonnés.")
+    _save_game()
+    _build_ui()
+
+
+func _fame_video() -> void:
+    if age < 13: return
+    energy = max(0, energy - 8)
+    _gain_fame(randi_range(3, 14), "Créateur de contenu", "Tu as publié une vidéo et développé ta communauté")
+
+
+func _fame_audition() -> void:
+    if age < 16: return
+    energy = max(0, energy - 12)
+    var success := randi_range(1, 100)
+    if success <= 22:
+        _gain_fame(randi_range(18, 38), "Cinéma et télévision", "Tu décroches un rôle dans une production remarquée")
+        money += randi_range(250, 1200)
+    elif success <= 62:
+        _gain_fame(randi_range(5, 12), "Cinéma et télévision", "Tu obtiens un petit rôle et gagnes de l'expérience")
+    else:
+        happiness = max(0, happiness - 2)
+        _log("Le casting n'a pas abouti. Tu pourras retenter ta chance.")
+        _save_game()
+        _build_ui()
+
+
+func _fame_music() -> void:
+    if age < 16 or money < 150: return
+    money -= 150
+    energy = max(0, energy - 10)
+    var points := randi_range(4, 18)
+    if randf() < 0.18: points += randi_range(20, 45)
+    _gain_fame(points, "Musique", "Tu as publié un nouveau morceau")
+
+
+func _fame_competition() -> void:
+    if age < 12: return
+    energy = max(0, energy - 15)
+    var result := randi_range(1, 100)
+    if result <= 15:
+        _gain_fame(randi_range(20, 42), "Sport", "Tu remportes une compétition et fais parler de toi")
+        money += randi_range(100, 800)
+    elif result <= 55:
+        _gain_fame(randi_range(5, 15), "Sport", "Ta participation à une compétition attire l'attention")
+    else:
+        _log("Tu as participé à la compétition sans atteindre le podium. Tu gagnes de l'expérience.")
+        happiness = clampi(happiness + 2, 0, 100)
+        _save_game()
+        _build_ui()
+
 
 func _study_page() -> void:
     _title("École et formation")
@@ -2235,6 +2318,7 @@ func _money_text(value: int) -> String:
 func _save_game() -> void:
     var data := {
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
+        "fame": fame, "fame_followers": fame_followers, "fame_path": fame_path,
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "energy": energy, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
@@ -2258,6 +2342,9 @@ func _load_game() -> void:
     var parsed = JSON.parse_string(file.get_as_text())
     if parsed is Dictionary:
         age = int(parsed.get("age", 0))
+        fame = clampi(int(parsed.get("fame", 0)), 0, 1000)
+        fame_followers = max(0, int(parsed.get("fame_followers", 0)))
+        fame_path = str(parsed.get("fame_path", "Aucun"))
         year = int(parsed.get("year", 2026))
         money = int(parsed.get("money", 0))
         job = str(parsed.get("job", "Aucun"))
