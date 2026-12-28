@@ -457,9 +457,15 @@ func _build_ui() -> void:
     update_button.add_theme_font_size_override("font_size", 13)
     update_button.pressed.connect(_check_for_updates.bind(true))
     header.add_child(update_button)
+    var subnav_scroll := ScrollContainer.new()
+    subnav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    subnav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    subnav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    subnav_scroll.custom_minimum_size.y = 48
+    root.add_child(subnav_scroll)
     var subnav := HBoxContainer.new()
     subnav.add_theme_constant_override("separation", 5)
-    root.add_child(subnav)
+    subnav_scroll.add_child(subnav)
     var subitems: Array = []
     if tab in ["Activités", "Études", "Relations"]:
         subitems = ["Activités", "Études", "Relations"]
@@ -474,8 +480,8 @@ func _build_ui() -> void:
     for item in subitems:
         var sub := Button.new()
         sub.text = str(item)
-        sub.custom_minimum_size = Vector2(0, 52)
-        sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        sub.custom_minimum_size = Vector2(112, 48)
+        sub.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         sub.add_theme_font_size_override("font_size", 15)
         sub.modulate = Color("#4F91FF") if tab == item else Color("#AAB7C8")
         sub.pressed.connect(_go_to.bind(str(item)))
@@ -487,7 +493,7 @@ func _build_ui() -> void:
     root.add_child(scroll)
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 13)
+    page.add_theme_constant_override("separation", 9)
     scroll.add_child(page)
     match tab:
         "Accueil": _home_page()
@@ -510,10 +516,15 @@ func _build_ui() -> void:
     nav_style.content_margin_bottom = 5
     nav_panel.add_theme_stylebox_override("panel", nav_style)
     root.add_child(nav_panel)
-    var nav := GridContainer.new()
-    nav.columns = 5
-    nav.add_theme_constant_override("h_separation", 4)
-    nav_panel.add_child(nav)
+    var nav_scroll := ScrollContainer.new()
+    nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    nav_scroll.custom_minimum_size.y = 58
+    nav_panel.add_child(nav_scroll)
+    var nav := HBoxContainer.new()
+    nav.add_theme_constant_override("separation", 5)
+    nav_scroll.add_child(nav)
     var groups := [
         {"label":"⌂\nAccueil","tab":"Accueil"},
         {"label":"♥\nVie","tab":"Activités"},
@@ -523,10 +534,13 @@ func _build_ui() -> void:
     ]
     for item in groups:
         var b := Button.new()
-        b.text = str(item.label)
-        b.custom_minimum_size = Vector2(0, 72)
-        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.add_theme_font_size_override("font_size", 15)
+        b.text = str(item.label).replace("\\n", "\n")
+        b.custom_minimum_size = Vector2(104, 56)
+        b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        b.autowrap_mode = TextServer.AUTOWRAP_OFF
+        b.add_theme_font_size_override("font_size", 13)
+        b.add_theme_color_override("font_color", Color("#FFFFFF"))
+        b.add_theme_color_override("font_disabled_color", Color("#FFFFFF"))
         b.modulate = Color("#2563EB") if tab == str(item.tab) or (str(item.tab) == "Activités" and tab in ["Études", "Relations"]) or (str(item.tab) == "Carrière" and tab == "Finances") or (str(item.tab) == "Patrimoine" and tab == "Monde") else Color.WHITE
         b.pressed.connect(_go_to_group.bind(str(item.tab)))
         nav.add_child(b)
@@ -680,12 +694,12 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     var b := Button.new()
     b.text = caption
     b.disabled = not enabled
-    b.custom_minimum_size = Vector2(0, 54)
+    b.custom_minimum_size = Vector2(0, 62)
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     b.add_theme_font_size_override("font_size", 16)
     b.add_theme_color_override("font_color", Color("#F3F6FB"))
-    b.add_theme_color_override("font_disabled_color", Color("#AAB7C8"))
+    b.add_theme_color_override("font_disabled_color", Color("#F3F6FB"))
     b.add_theme_color_override("font_hover_color", Color("#ffffff"))
     b.add_theme_color_override("font_pressed_color", Color("#FFFFFF"))
     var normal := StyleBoxFlat.new()
