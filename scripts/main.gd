@@ -160,6 +160,20 @@ var world_cities: Array = []
 var active_world_event: Dictionary = {}
 var family_tree: Array = []
 var travel_history: Array = []
+var relationship_history: Array = []
+var family_heir_index := -1
+var political_role := "Aucun"
+var political_support := 0
+var political_campaigns := 0
+var criminal_record: Array = []
+var prison_years := 0
+var fame_sponsorships := 0
+var fame_scandals := 0
+var collection_items: Array = []
+var visited_countries: Array = []
+var travel_skill := 0
+var world_event_count := 0
+var last_world_event := ""
 var current_city := "Laragne-Montéglin"
 var city_development := 50
 var city_housing_index := 100
@@ -744,6 +758,8 @@ func _activities_page() -> void:
     _button("🎬 Passer un casting", _fame_audition, age >= 16)
     _button("🎵 Sortir un morceau • 150 €", _fame_music, age >= 16 and money >= 150)
     _button("🏆 Participer à une compétition", _fame_competition, age >= 12)
+    _button("Négocier un contrat publicitaire", _fame_sponsor, fame >= 75)
+    _button("Gérer une polémique médiatique", _fame_reputation, fame_scandals > 0)
     _title("ANIMAUX DOMESTIQUES")
     _card("MES COMPAGNONS", "Animaux : %d" % pets.size())
     _button("Adopter un chien • 250 €", _adopt_pet.bind("Chien", 250), age >= 6 and money >= 250)
@@ -883,6 +899,8 @@ func _career_page() -> void:
         _button("Investir 1 000 € pour développer", _grow_business, money >= 1000)
         _button("Recruter un salarié • 500 €", _hire_employee, money >= 500 and business_employees < 30)
         _button("Faire entrer un associé • 2 000 €", _add_associate, money >= 2000 and business_associates < 3)
+        _button("Former toute l'équipe • 1 200 €", _train_business_team, money >= 1200 and business_employees > 0)
+        _button("Lancer une campagne marketing • 2 000 €", _business_marketing, money >= 2000)
         _button("Rembourser 1 000 € de dette", _repay_business_debt, business_debt >= 1000 and money >= 1000)
         _button("Fermer mon entreprise", _close_business)
     var ventures := [
@@ -999,6 +1017,15 @@ func _relations_page() -> void:
     _button("Aider un proche • 50 €", _help_relative, money >= 50)
     _button("Se faire de nouveaux amis", _make_friend, age >= 5)
     _button("Sortie entre amis • 60 €", _friends_outing, friends > 0 and money >= 60)
+    _title("RELATIONS APPROFONDIES")
+    _card("VIE AMOUREUSE", "Affection : %d/100 • Confiance : %d/100\nRuptures et réconciliations : %d" % [partner_affection, relationship, relationship_history.size()])
+    _button("Organiser un grand rendez-vous • 120 €", _deep_date, partner != "Célibataire" and money >= 120)
+    _button("Discuter d'un projet de vie", _relationship_project, partner != "Célibataire")
+    _button("Traverser une crise de couple", _relationship_crisis, partner != "Célibataire" and partner_affection < 65)
+    _title("GÉNÉRATIONS JOUABLES")
+    _card("TRANSMISSION", "Enfants : %d • Membres de l'arbre familial : %d\nTu pourras transmettre ton patrimoine et poursuivre l'histoire avec un enfant adulte." % [children, family_tree.size()])
+    _button("Préparer la transmission • 500 €", _prepare_heir, children > 0 and money >= 500)
+    _button("Continuer avec un enfant adulte", _play_as_heir, family_tree.size() > 0 and children > 0)
     _title("MES AMIS")
     for friend in friend_names:
         _property_card_label(page, str(friend))
@@ -1072,6 +1099,12 @@ func _assets_page() -> void:
             find_tenant.text = "Trouver un locataire"
             find_tenant.pressed.connect(_tenant_action.bind(rental_index, "tenant"))
             rental_box.add_child(find_tenant)
+    _title("COLLECTIONS ET GARAGE")
+    _card("COLLECTION", "Véhicules : %d • Objets rares : %d" % [vehicle_collection.size(), collection_items.size()])
+    _button("Acheter une voiture de collection • 8 000 €", _collect_vehicle, money >= 8000)
+    _button("Acheter un objet rare • 1 500 €", _collect_object, money >= 1500)
+    for item in collection_items:
+        _label("🏆 " + str(item.get("name", "Objet rare")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
     _title("Immeubles et grands investissements")
     _card("AGENCE IMMOBILIÈRE", ("Agence ouverte • Niveau " + str(agency_level) + (" • Gestionnaire salarié" if property_manager else " • Gestion personnelle")) if real_estate_agency else "Pas encore d'agence. Une agence permet de développer ton portefeuille et de gérer davantage de biens.")
     if not real_estate_agency:
@@ -1681,6 +1714,32 @@ func _world_page() -> void:
         _card(str(active_world_event.title),str(active_world_event.description))
         _button(str(active_world_event.a),_choose_world_event.bind(0))
         _button(str(active_world_event.b),_choose_world_event.bind(1))
+    _title("VOYAGES INTERNATIONAUX")
+    _card("PASSEPORT", "Pays visités : %d • Expérience voyage : %d" % [visited_countries.size(), travel_skill])
+    var destinations := [
+        {"country":"Espagne","city":"Barcelone","cost":650},
+        {"country":"Italie","city":"Rome","cost":850},
+        {"country":"Royaume-Uni","city":"Londres","cost":1100},
+        {"country":"Japon","city":"Tokyo","cost":2600},
+        {"country":"États-Unis","city":"New York","cost":2400},
+        {"country":"Canada","city":"Montréal","cost":2100},
+        {"country":"Australie","city":"Sydney","cost":3200},
+        {"country":"Maroc","city":"Marrakech","cost":900}
+    ]
+    for destination in destinations:
+        var country_name := str(destination.country)
+        _button("✈ " + str(destination.city) + ", " + country_name + " • " + str(destination.cost) + " €", _visit_country.bind(country_name, str(destination.city), int(destination.cost)), money >= int(destination.cost))
+    _title("POLITIQUE ET POUVOIR")
+    _card("CARRIÈRE POLITIQUE", "Fonction : %s\nPopularité : %d/100\nCampagnes : %d" % [political_role, political_support, political_campaigns])
+    _button("Adhérer à un mouvement local • 100 €", _political_join, age >= 18 and political_role == "Aucun" and money >= 100)
+    _button("Faire campagne • 500 €", _political_campaign, age >= 18 and political_role != "Aucun" and money >= 500)
+    _button("Se présenter aux élections", _political_election, age >= 18 and political_role != "Aucun" and political_campaigns > 0)
+    _title("JUSTICE ET CASIER")
+    _card("SITUATION JUDICIAIRE", "Condamnations : %d\nAnnées de prison restantes : %d\nStatut : %s" % [criminal_record.size(), prison_years, "Incarcéré" if prison_years > 0 else "Libre"])
+    _button("Commettre une infraction fictive à risque", _commit_offence, age >= 16 and prison_years == 0)
+    _button("Demander une libération conditionnelle", _request_release, prison_years > 0)
+    _title("ÉVÉNEMENTS DE VIE")
+    _card("MON HISTORIQUE", "Événements mondiaux vécus : %d\nDernier événement : %s" % [world_event_count, last_world_event if last_world_event != "" else "Aucun"])
     _title("HABITANTS")
     _label(str(world_population.size())+" habitants autonomes suivis. Ils vieillissent, changent d'emploi et déménagent.")
     for npc in world_population:
@@ -1748,6 +1807,8 @@ func _generate_world_news() -> void:
     if world_news_history.size() > 30:
         world_news_history.pop_back()
     _log("ACTUALITÉ MONDIALE — " + str(event.category) + " : " + str(event.headline) + ".")
+    world_event_count += 1
+    last_world_event = str(event.headline)
     if business != "" and world_economy < 85:
         _log("Le ralentissement économique pèse sur les commandes de ton entreprise.")
     elif business != "" and world_economy > 115:
@@ -1762,6 +1823,9 @@ func _live_year() -> void:
         return
     age += 1
     year += 1
+    if prison_years > 0:
+        prison_years -= 1
+        _log("Tu purges une année de ta peine. Années restantes : "+str(prison_years)+".")
     _generate_world_news()
     _simulate_living_world()
     _age_family_generation()
@@ -2307,6 +2371,203 @@ func _change_name() -> void:
     add_child(dialog)
     dialog.popup_centered(Vector2i(320, 150))
 
+
+func _deep_date() -> void:
+    if partner == "Célibataire" or money < 120: return
+    money -= 120
+    partner_affection = min(100, partner_affection + 18)
+    relationship = min(100, relationship + 12)
+    happiness = min(100, happiness + 10)
+    _log("Un grand rendez-vous renforce ta relation avec " + partner_name + ".")
+    _save_game()
+    _build_ui()
+
+func _relationship_project() -> void:
+    if partner == "Célibataire": return
+    var success := randi_range(1, 100) <= int((partner_affection + relationship) / 2)
+    if success:
+        partner_affection = min(100, partner_affection + 10)
+        relationship = min(100, relationship + 8)
+        _log("Vous avez défini un projet commun et renforcé votre confiance.")
+    else:
+        relationship = max(0, relationship - 8)
+        _log("Vous n'êtes pas d'accord sur votre avenir. La discussion sera à reprendre.")
+    _save_game()
+    _build_ui()
+
+func _relationship_crisis() -> void:
+    if partner == "Célibataire": return
+    relationship_history.append({"year":year,"event":"Crise avec "+partner_name})
+    partner_affection = max(0, partner_affection - 12)
+    relationship = max(0, relationship - 10)
+    if partner_affection <= 10:
+        partner = "Célibataire"
+        partner_name = ""
+        _log("La relation prend fin après une crise.")
+    else:
+        _log("Une crise de couple survient. Il faudra reconstruire la confiance.")
+    _save_game()
+    _build_ui()
+
+func _prepare_heir() -> void:
+    if children <= 0 or money < 500: return
+    money -= 500
+    family_heir_index = 0
+    _log("Tu as préparé la transmission de ton patrimoine à la prochaine génération.")
+    _save_game()
+    _build_ui()
+
+func _play_as_heir() -> void:
+    if children <= 0: return
+    var heir: Dictionary = {}
+    for member in family_tree:
+        if str(member.get("role","")) == "Enfant" and bool(member.get("alive",true)):
+            heir = member
+            break
+    if heir.is_empty():
+        _log("Aucun enfant vivant n'est disponible pour poursuivre cette histoire.")
+    elif int(heir.get("age",0)) < 18:
+        _log("Ton héritier doit avoir au moins 18 ans pour prendre la relève.")
+    else:
+        character_name = str(heir.get("name","Héritier"))
+        age = int(heir.get("age",18))
+        money = int(money * 0.5)
+        health = 100
+        happiness = 70
+        family_heir_index = int(heir.get("index",0))
+        _log("Nouvelle génération : "+character_name+" prend la relève. Une nouvelle vie commence.")
+    _save_game()
+    _build_ui()
+
+func _visit_country(country: String, destination: String, cost: int) -> void:
+    if money < cost or age < 1: return
+    money -= cost
+    happiness = min(100,happiness+22)
+    energy = min(100,energy+10)
+    travel_skill += 1
+    if not visited_countries.has(country): visited_countries.append(country)
+    travel_history.append({"year":year,"destination":destination,"country":country})
+    _log("Voyage à "+destination+", "+country+". Ton expérience internationale progresse.")
+    _save_game()
+    _build_ui()
+
+func _political_join() -> void:
+    if age < 18 or political_role != "Aucun" or money < 100: return
+    money -= 100
+    political_role = "Militant local"
+    political_support = 10
+    _log("Tu rejoins un mouvement politique local et commences à te faire connaître.")
+    _save_game()
+    _build_ui()
+
+func _political_campaign() -> void:
+    if political_role == "Aucun" or money < 500: return
+    money -= 500
+    political_campaigns += 1
+    political_support = min(100,political_support+randi_range(8,18))
+    _log("Ta campagne rencontre "+("un bon accueil." if political_support >= 50 else "un accueil encore modeste."))
+    _save_game()
+    _build_ui()
+
+func _political_election() -> void:
+    if political_role == "Aucun" or political_campaigns <= 0: return
+    var chance := clampi(20+political_support,10,90)
+    if randi_range(1,100) <= chance:
+        if political_role == "Militant local": political_role = "Conseiller municipal"
+        elif political_role == "Conseiller municipal": political_role = "Maire"
+        elif political_role == "Maire": political_role = "Député"
+        else: political_role = "Chef du gouvernement"
+        political_support = min(100,political_support+10)
+        _log("Victoire électorale ! Tu deviens "+political_role+".")
+    else:
+        political_support = max(0,political_support-5)
+        _log("Tu perds l'élection. Tu pourras retenter ta chance.")
+    political_campaigns = 0
+    _save_game()
+    _build_ui()
+
+func _commit_offence() -> void:
+    if age < 16 or prison_years > 0: return
+    var offence := ["Dégradation de biens","Fraude","Vol fictif"][randi_range(0,2)]
+    var caught := randi_range(1,100) <= 55
+    if caught:
+        var sentence := randi_range(1,4)
+        prison_years += sentence
+        criminal_record.append({"year":year,"offence":offence,"sentence":sentence})
+        happiness = max(0,happiness-15)
+        _log("Tu es condamné pour "+offence+". Peine : "+str(sentence)+" an(s) de prison.")
+    else:
+        money += randi_range(100,700)
+        fame_scandals += 1
+        _log("L'affaire de "+offence+" n'est pas élucidée, mais le risque de conséquences demeure.")
+    _save_game()
+    _build_ui()
+
+func _request_release() -> void:
+    if prison_years <= 0: return
+    if randi_range(1,100) <= 35:
+        prison_years = 0
+        _log("Ta demande de libération conditionnelle est acceptée.")
+    else:
+        _log("Ta demande de libération conditionnelle est refusée.")
+    _save_game()
+    _build_ui()
+
+func _collect_vehicle() -> void:
+    if money < 8000: return
+    money -= 8000
+    var names := ["Coupé classique","Berline de collection","4x4 vintage","Sportive de collection"]
+    var item := str(names[randi_range(0,names.size()-1)])
+    vehicle_collection.append(item)
+    _log("Tu ajoutes "+item+" à ta collection de véhicules.")
+    _save_game()
+    _build_ui()
+
+func _collect_object() -> void:
+    if money < 1500: return
+    money -= 1500
+    var names := ["Montre ancienne","Tableau original","Objet d'art","Pièce de monnaie rare","Antiquité"]
+    var item := str(names[randi_range(0,names.size()-1)])
+    var value := randi_range(900,4500)
+    collection_items.append({"name":item,"value":value})
+    _log("Tu as acquis "+item+" pour ta collection.")
+    _save_game()
+    _build_ui()
+
+func _fame_sponsor() -> void:
+    if fame < 75: return
+    fame_sponsorships += 1
+    var payment := fame * randi_range(3,8)
+    money += payment
+    _log("Contrat publicitaire signé : "+_money_text(payment)+" €. Total des contrats : "+str(fame_sponsorships)+".")
+    _save_game()
+    _build_ui()
+
+func _fame_reputation() -> void:
+    if fame_scandals <= 0: return
+    money = max(0,money-300)
+    fame_scandals = max(0,fame_scandals-1)
+    fame = max(0,fame-5)
+    _log("Tu as présenté des excuses publiques et tenté de restaurer ton image.")
+    _save_game()
+    _build_ui()
+
+func _train_business_team() -> void:
+    if business == "" or business_employees <= 0 or money < 1200: return
+    money -= 1200
+    business_monthly_profit = int(round(business_monthly_profit*1.08))
+    _log("La formation de l'équipe améliore la productivité de "+business+".")
+    _save_game()
+    _build_ui()
+
+func _business_marketing() -> void:
+    if business == "" or money < 2000: return
+    money -= 2000
+    business_monthly_profit = int(round(business_monthly_profit*1.12))
+    _log("La campagne marketing augmente le potentiel de bénéfice de "+business+".")
+    _save_game()
+    _build_ui()
+
 func _log(message: String) -> void:
     journal.push_front({"year": year, "text": message})
     if journal.size() > 40:
@@ -2319,6 +2580,7 @@ func _save_game() -> void:
     var data := {
         "age": age, "year": year, "money": money, "job": job, "salary": salary,
         "fame": fame, "fame_followers": fame_followers, "fame_path": fame_path,
+        "relationship_history": relationship_history, "family_heir_index": family_heir_index, "political_role": political_role, "political_support": political_support, "political_campaigns": political_campaigns, "criminal_record": criminal_record, "prison_years": prison_years, "fame_sponsorships": fame_sponsorships, "fame_scandals": fame_scandals, "collection_items": collection_items, "visited_countries": visited_countries, "travel_skill": travel_skill, "world_event_count": world_event_count, "last_world_event": last_world_event, 
         "housing": housing, "character_name": character_name, "education": education,
         "health": health, "happiness": happiness, "energy": energy, "nutrition": nutrition, "hygiene": hygiene, "social_need": social_need,
         "relationship": relationship, "partner": partner, "partner_name": partner_name, "partner_affection": partner_affection, "friend_names": friend_names, "mafia_rank": mafia_rank, "mafia_respect": mafia_respect, "mafia_influence": mafia_influence, "mafia_crew": mafia_crew, "mafia_heat": mafia_heat, "children": children,
@@ -2345,6 +2607,20 @@ func _load_game() -> void:
         fame = clampi(int(parsed.get("fame", 0)), 0, 1000)
         fame_followers = max(0, int(parsed.get("fame_followers", 0)))
         fame_path = str(parsed.get("fame_path", "Aucun"))
+        relationship_history = parsed.get("relationship_history", [])
+        family_heir_index = int(parsed.get("family_heir_index", -1))
+        political_role = str(parsed.get("political_role", "Aucun"))
+        political_support = clampi(int(parsed.get("political_support", 0)), 0, 100)
+        political_campaigns = int(parsed.get("political_campaigns", 0))
+        criminal_record = parsed.get("criminal_record", [])
+        prison_years = max(0, int(parsed.get("prison_years", 0)))
+        fame_sponsorships = int(parsed.get("fame_sponsorships", 0))
+        fame_scandals = int(parsed.get("fame_scandals", 0))
+        collection_items = parsed.get("collection_items", [])
+        visited_countries = parsed.get("visited_countries", [])
+        travel_skill = int(parsed.get("travel_skill", 0))
+        world_event_count = int(parsed.get("world_event_count", 0))
+        last_world_event = str(parsed.get("last_world_event", ""))
         year = int(parsed.get("year", 2026))
         money = int(parsed.get("money", 0))
         job = str(parsed.get("job", "Aucun"))
