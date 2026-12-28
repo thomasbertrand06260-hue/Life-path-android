@@ -110,8 +110,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.1
-          name: LIFE PATH v2.1.1
+          tag_name: v2.2.0
+          name: LIFE PATH v2.2.0
           body: |
             LIFE PATH 2.1.1
 
