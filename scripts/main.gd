@@ -1918,6 +1918,11 @@ func _journal_page() -> void:
         _label("Ton histoire commence ici. Chaque décision importante sera conservée.")
     for entry in journal:
         _card("Année " + str(entry.get("year", year)), str(entry.get("text", "")))
+    _title("TES DÉCISIONS MARQUANTES")
+    if life_event_history.is_empty():
+        _label("Tes choix personnels et leurs conséquences apparaîtront ici.")
+    for event in life_event_history:
+        _card(str(event.get("year", year)) + " • " + str(event.get("age", age)) + " ans — " + str(event.get("title", "Événement")), "Ton choix : " + str(event.get("choice", "")) + "\n" + str(event.get("result", "")))
 
 
 func _family_page() -> void:
