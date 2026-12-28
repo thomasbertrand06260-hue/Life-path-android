@@ -3390,6 +3390,7 @@ func _save_game() -> void:
         "debt_personal": debt_personal, "credit_score": credit_score, "savings_goal": savings_goal,
         "savings_goal_name": savings_goal_name, "life_choices_count": life_choices_count,
         "random_life_event_cooldown": random_life_event_cooldown, "life_legacy": life_legacy,
+        "life_event_pending": life_event_pending, "life_event_history": life_event_history,
         "social_contacts": social_contacts, "family_relationships": family_relationships,
         "social_events_count": social_events_count,
         "career_level": career_level, "career_performance": career_performance,
