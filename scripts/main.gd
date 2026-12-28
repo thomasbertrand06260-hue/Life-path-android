@@ -792,8 +792,8 @@ func _fame_audition() -> void:
     energy = max(0, energy - 12)
     var success := randi_range(1, 100)
     if success <= 22:
-        _gain_fame(randi_range(18, 38), "Cinéma et télévision", "Tu décroches un rôle dans une production remarquée")
         money += randi_range(250, 1200)
+        _gain_fame(randi_range(18, 38), "Cinéma et télévision", "Tu décroches un rôle dans une production remarquée")
     elif success <= 62:
         _gain_fame(randi_range(5, 12), "Cinéma et télévision", "Tu obtiens un petit rôle et gagnes de l'expérience")
     else:
@@ -817,8 +817,8 @@ func _fame_competition() -> void:
     energy = max(0, energy - 15)
     var result := randi_range(1, 100)
     if result <= 15:
-        _gain_fame(randi_range(20, 42), "Sport", "Tu remportes une compétition et fais parler de toi")
         money += randi_range(100, 800)
+        _gain_fame(randi_range(20, 42), "Sport", "Tu remportes une compétition et fais parler de toi")
     elif result <= 55:
         _gain_fame(randi_range(5, 15), "Sport", "Ta participation à une compétition attire l'attention")
     else:
