@@ -75,10 +75,9 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
             echo "Missing Android signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub Actions secrets."
             exit 1
           fi
@@ -100,21 +99,23 @@ jobs:
               text = text.replace(old, new)
           path.write_text(text)
           PY
-      - name: Export Android APK
+      - name: Export signed Android release candidate
         run: |
+          set -euo pipefail
           mkdir -p build
-          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --verbose --export-debug Android build/LIFE-PATH-debug.apk
+          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --verbose --export-release Android build/LIFE-PATH-release-candidate.apk
 
-      - name: Verify APK
+      - name: Verify release candidate APK
         run: |
-          test -s build/LIFE-PATH-debug.apk
-          file build/LIFE-PATH-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH-debug.apk
+          set -euo pipefail
+          test -s build/LIFE-PATH-release-candidate.apk
+          file build/LIFE-PATH-release-candidate.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH-release-candidate.apk
 
-      - name: Upload APK
+      - name: Upload release candidate APK
         uses: actions/upload-artifact@v4
         with:
-          name: LIFE-PATH-Android-debug
-          path: build/LIFE-PATH-debug.apk
+          name: LIFE-PATH-Android-Release-Candidate
+          path: build/LIFE-PATH-release-candidate.apk
           if-no-files-found: error
           retention-days: 14
