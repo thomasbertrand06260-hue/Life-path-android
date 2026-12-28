@@ -515,11 +515,11 @@ func _build_ui() -> void:
     nav.add_theme_constant_override("h_separation", 4)
     nav_panel.add_child(nav)
     var groups := [
-        {"label":"⌂\\nAccueil","tab":"Accueil"},
-        {"label":"♥\\nVie","tab":"Activités"},
-        {"label":"★\\nTravail","tab":"Carrière"},
-        {"label":"◆\\nBiens","tab":"Patrimoine"},
-        {"label":"☰\\nJournal","tab":"Journal"}
+        {"label":"⌂\nAccueil","tab":"Accueil"},
+        {"label":"♥\nVie","tab":"Activités"},
+        {"label":"★\nTravail","tab":"Carrière"},
+        {"label":"◆\nBiens","tab":"Patrimoine"},
+        {"label":"☰\nJournal","tab":"Journal"}
     ]
     for item in groups:
         var b := Button.new()
@@ -587,7 +587,7 @@ func _show_modal_panel(root: CanvasLayer, heading: String, description: String) 
     return box
 
 func _show_world_event_modal(root: CanvasLayer) -> void:
-    var box := _show_modal_panel(root, "ÉVÉNEMENT • " + str(active_world_event.get("title", "Décision")), str(active_world_event.get("description", "")) + "\\n\\nChoisis une réponse, puis valide en bas.")
+    var box := _show_modal_panel(root, "ÉVÉNEMENT • " + str(active_world_event.get("title", "Décision")), str(active_world_event.get("description", "")) + "\n\nChoisis une réponse, puis valide en bas.")
     var first := Button.new()
     first.text = str(active_world_event.get("a", "Choix 1"))
     first.custom_minimum_size.y = 50
@@ -617,7 +617,7 @@ func _show_world_event_modal(root: CanvasLayer) -> void:
     box.add_child(confirm)
 
 func _show_year_report_modal(root: CanvasLayer) -> void:
-    var box := _show_modal_panel(root, "BILAN DE TON ANNÉE", year_report_text + "\\n\\nPrends connaissance de ce bilan avant de continuer.")
+    var box := _show_modal_panel(root, "BILAN DE TON ANNÉE", year_report_text + "\n\nPrends connaissance de ce bilan avant de continuer.")
     var confirm := Button.new()
     confirm.text = "J'AI LU • CONTINUER"
     confirm.custom_minimum_size.y = 54
@@ -684,7 +684,8 @@ func _button(caption: String, action: Callable, enabled: bool = true) -> void:
     b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     b.add_theme_font_size_override("font_size", 16)
-    b.add_theme_color_override("font_color", Color("#243247"))
+    b.add_theme_color_override("font_color", Color("#F3F6FB"))
+    b.add_theme_color_override("font_disabled_color", Color("#AAB7C8"))
     b.add_theme_color_override("font_hover_color", Color("#ffffff"))
     b.add_theme_color_override("font_pressed_color", Color("#FFFFFF"))
     var normal := StyleBoxFlat.new()
@@ -752,7 +753,7 @@ func _activities_page() -> void:
     _button("🧑‍🤝‍🧑 Voir des amis  • 20 €", _see_friends)
     _button("🏥 Prendre soin de sa santé  • 45 €", _healthcare)
     _title("DEVENIR CÉLÈBRE")
-    _card("NOTORIÉTÉ", "Statut : %s\\nPopularité : %d/1000\\nAbonnés : %s\\nDomaine : %s" % [_fame_title(), fame, _money_text(fame_followers), fame_path])
+    _card("NOTORIÉTÉ", "Statut : %s\nPopularité : %d/1000\nAbonnés : %s\nDomaine : %s" % [_fame_title(), fame, _money_text(fame_followers), fame_path])
     _label("Construis ta notoriété avec des vidéos, des castings, la musique ou le sport. La célébrité arrive progressivement : certains contenus peuvent devenir viraux.")
     _button("📱 Publier une vidéo", _fame_video, age >= 13)
     _button("🎬 Passer un casting", _fame_audition, age >= 16)
@@ -861,7 +862,7 @@ func _study_page() -> void:
 
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
-    _card("MA SITUATION", "Métier : %s\\nSalaire net mensuel : %d €\\nEntreprise personnelle : %s\\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
+    _card("MA SITUATION", "Métier : %s\nSalaire net mensuel : %d €\nEntreprise personnelle : %s\nBénéfice mensuel estimé : %d €" % [job, salary, business if business != "" else "Aucune", business_monthly_profit])
     _title("EMPLOIS SALARIÉS")
     if age < 16:
         _card("PAS ENCORE L’ÂGE DE TRAVAILLER", "À %d ans, tu es encore à l’école. Les premiers emplois salariés seront accessibles à partir de 16 ans dans le jeu. Tu peux étudier, jouer et développer tes compétences." % age)
@@ -894,8 +895,8 @@ func _career_page() -> void:
     _title("CRÉATION D'ENTREPRISE")
     _label("Un seul espace pour choisir ton secteur, lancer ton entreprise et la développer. Chaque projet demande un capital de départ.")
     if business != "":
-        _card("TON ENTREPRISE", business + "\\nBénéfice mensuel estimé : " + str(business_monthly_profit) + " €")
-        _card("ÉQUIPE ET DÉVELOPPEMENT", "Niveau : %d\\nEmployés : %d\\nAssociés : %d\\nDette professionnelle : %s €" % [business_level, business_employees, business_associates, _money_text(business_debt)])
+        _card("TON ENTREPRISE", business + "\nBénéfice mensuel estimé : " + str(business_monthly_profit) + " €")
+        _card("ÉQUIPE ET DÉVELOPPEMENT", "Niveau : %d\nEmployés : %d\nAssociés : %d\nDette professionnelle : %s €" % [business_level, business_employees, business_associates, _money_text(business_debt)])
         _button("Investir 1 000 € pour développer", _grow_business, money >= 1000)
         _button("Recruter un salarié • 500 €", _hire_employee, money >= 500 and business_employees < 30)
         _button("Faire entrer un associé • 2 000 €", _add_associate, money >= 2000 and business_associates < 3)
@@ -960,7 +961,7 @@ func _career_page() -> void:
     for venture in ventures:
         var can_create := age >= 18 and business == "" and money >= int(venture.capital)
         var description := "%s • Capital : %s € • Bénéfice estimé : %s €/mois" % [venture.sector, _money_text(int(venture.capital)), _money_text(int(venture.profit))]
-        _button(str(venture.name) + "\\n" + description, _create_venture.bind(venture), can_create)
+        _button(str(venture.name) + "\n" + description, _create_venture.bind(venture), can_create)
 
 func _on_career_filter_changed(index: int) -> void:
     var fields := ["Tous"]
@@ -1006,7 +1007,7 @@ func _finance_page() -> void:
 
 func _relations_page() -> void:
     _title("Famille, amis et amour")
-    _card("ENTOURAGE", "Situation : %s\\nPartenaire : %s\\nAffection : %d/100\\nAmis proches : %d\\nEnfants : %d" % [partner, partner_name if partner_name != "" else "Personne", partner_affection, friends, children])
+    _card("ENTOURAGE", "Situation : %s\nPartenaire : %s\nAffection : %d/100\nAmis proches : %d\nEnfants : %d" % [partner, partner_name if partner_name != "" else "Personne", partner_affection, friends, children])
     _button("Faire une nouvelle rencontre", _meet_someone, age >= 16 and partner == "Célibataire")
     _button("Sortie romantique", _date_partner, partner != "Célibataire")
     _button("Offrir un cadeau • 40 €", _gift_partner, partner != "Célibataire" and money >= 40)
@@ -1030,7 +1031,7 @@ func _relations_page() -> void:
     for friend in friend_names:
         _property_card_label(page, str(friend))
     _title("PARCOURS CRIMINEL — UNIVERS FICTIF")
-    _card("TON STATUT", "Rang : %s\\nRespect : %d/100\\nInfluence : %d/100\\nÉquipe : %d\\nPression policière : %d/100" % [mafia_rank, mafia_respect, mafia_influence, mafia_crew, mafia_heat])
+    _card("TON STATUT", "Rang : %s\nRespect : %d/100\nInfluence : %d/100\nÉquipe : %d\nPression policière : %d/100" % [mafia_rank, mafia_respect, mafia_influence, mafia_crew, mafia_heat])
     _button("Entrer dans le milieu", _join_mafia, age >= 18 and mafia_rank == "Aucun")
     if mafia_rank != "Aucun" and mafia_rank != "Ancien membre":
         _button("Gagner du respect", _mafia_loyalty)
@@ -1061,7 +1062,7 @@ func _assets_page() -> void:
             _build_ui()
         )
         row.add_child(filter_button)
-    _card("MON LOGEMENT", housing + "\\nCharges mensuelles : " + str(monthly_cost) + " €")
+    _card("MON LOGEMENT", housing + "\nCharges mensuelles : " + str(monthly_cost) + " €")
     _card("MON EMPIRE IMMOBILIER", str(owned_properties.size()) + " bien(s) possédé(s) • " + str(rental_properties.size()) + " investissement(s) locatif(s)")
     var rent_total := 0
     for rental in rental_properties:
@@ -1125,7 +1126,7 @@ func _assets_page() -> void:
     ]
     for building in buildings:
         var building_label := str(building.name) + " • " + str(building.units) + " logements • " + _money_text(int(building.price)) + " € • loyers " + _money_text(int(building.rent)) + " €/mois/unité"
-        _button(building_label + "\\nAcheter l'immeuble", _buy_building.bind(building), real_estate_agency and money >= int(building.price) and age >= 18)
+        _button(building_label + "\nAcheter l'immeuble", _buy_building.bind(building), real_estate_agency and money >= int(building.price) and age >= 18)
     if not legal_cases.is_empty():
         _title("Dossiers locatifs")
         for case_index in range(legal_cases.size()):
