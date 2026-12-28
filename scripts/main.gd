@@ -229,6 +229,8 @@ var random_life_event_cooldown := 0
 var owned_vehicles: Array = []
 var qualifications: Array = []
 var life_legacy := 0
+var life_event_pending: Dictionary = {}
+var life_event_history: Array = []
 
 func _evolve_deep_life_simulation() -> void:
     mental_health = clampi(mental_health + int(round((happiness - 55) * 0.08)) - int(stress / 28), 0, 100)
