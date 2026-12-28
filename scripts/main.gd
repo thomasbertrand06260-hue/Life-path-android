@@ -3467,6 +3467,10 @@ func _load_game() -> void:
         life_choices_count = maxi(0, int(parsed.get("life_choices_count", 0)))
         random_life_event_cooldown = maxi(0, int(parsed.get("random_life_event_cooldown", 0)))
         life_legacy = maxi(0, int(parsed.get("life_legacy", 0)))
+        var saved_life_event: Variant = parsed.get("life_event_pending", {})
+        life_event_pending = saved_life_event if saved_life_event is Dictionary else {}
+        var saved_life_event_history: Variant = parsed.get("life_event_history", [])
+        life_event_history = saved_life_event_history if saved_life_event_history is Array else []
         var saved_contacts: Variant = parsed.get("social_contacts", [])
         social_contacts = saved_contacts if saved_contacts is Array else []
         var saved_world_countries: Variant = parsed.get("world_countries", [])
