@@ -15,15 +15,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check signing secrets
+      - name: Validate release tag and signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
         run: |
-          test -n "$KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64 secret" && exit 1)
-          test -n "$KEY_ALIAS" || (echo "Missing ANDROID_KEY_ALIAS secret" && exit 1)
-          test -n "$KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD secret" && exit 1)
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must use vMAJOR.MINOR.PATCH (example: v2.2.0)"; exit 1; }
+          test -n "$KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -37,7 +41,9 @@ jobs:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;23.2.8568313 cmake;3.10.2.4988404"
 
       - name: Install Godot and export templates
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.local/share/godot"
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
           unzip -q /tmp/godot.zip -d "$HOME/.local/share/godot"
@@ -48,6 +54,7 @@ jobs:
           echo "$HOME/.local/share/godot" >> "$GITHUB_PATH"
 
       - name: Configure Android SDK paths
+        shell: bash
         run: |
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -64,55 +71,31 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           RELEASE_TAG: ${{ github.ref_name }}
           VERSION_CODE: ${{ github.run_number }}
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p build
-          echo "$KEYSTORE_BASE64" | base64 --decode > build/life-path-release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > build/life-path-release.keystore
+          test -s build/life-path-release.keystore
           python3 - <<'PY'
           import os
+          import re
           from pathlib import Path
+
           path = Path("export_presets.cfg")
-          text = path.read_text()
-          version = os.environ["RELEASE_TAG"].lstrip("v")
-          text = text.replace('version/name="2.1.0"', f'version/name="{version}"')
-          text = text.replace('version/code=3', f'version/code={os.environ["VERSION_CODE"]}')
-          text = text.replace('keystore/release_user=""', f'keystore/release_user="{os.environ["KEY_ALIAS"]}"')
-          text = text.replace('keystore/release_password=""', f'keystore/release_password="{os.environ["KEYSTORE_PASSWORD"]}"')
-          path.write_text(text)
-          project = Path("project.godot")
-          project_text = project.read_text()
-          if 'config/version=' in project_text:
-              import re
-              project_text = re.sub(r'^config/version=.*
-
-      - name: Import and validate project
-        run: |
-          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
-
-      - name: Run startup smoke test
-        run: |
-          set -o pipefail
-          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --quit-after 5 2>&1 | tee /tmp/life-path-startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load|ERROR:" /tmp/life-path-startup.log; then
-            echo "Startup smoke test detected runtime errors."
-            exit 1
-          fi
-
-      - name: Export signed Android APK
-        run: |
-          "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --export-release Android build/LIFE-PATH.apk
-          test -s build/LIFE-PATH.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH.apk
-
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: LIFE PATH ${{ github.ref_name }}
-          generate_release_notes: true
-          files: build/LIFE-PATH.apk
-, f'config/version="{version}"', project_text, flags=re.M)
-          else:
-              project_text = project_text.replace('[application]\\n', f'[application]\\nconfig/version="{version}"\\n', 1)
-          project.write_text(project_text)
+          content = path.read_text(encoding="utf-8")
+          version = os.environ["RELEASE_TAG"].removeprefix("v")
+          version_code = int(os.environ["VERSION_CODE"])
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+              raise SystemExit("Invalid release version")
+          content, n1 = re.subn(r'^version/name=.*$', f'version/name="{version}"', content, count=1, flags=re.M)
+          content, n2 = re.subn(r'^version/code=.*$', f'version/code={version_code}', content, count=1, flags=re.M)
+          content, n3 = re.subn(r'^keystore/release=.*$', 'keystore/release="build/life-path-release.keystore"', content, count=1, flags=re.M)
+          content, n4 = re.subn(r'^keystore/release_user=.*$', lambda _: 'keystore/release_user="' + os.environ["KEY_ALIAS"] + '"', content, count=1, flags=re.M)
+          content, n5 = re.subn(r'^keystore/release_password=.*$', lambda _: 'keystore/release_password="' + os.environ["KEYSTORE_PASSWORD"] + '"', content, count=1, flags=re.M)
+          if not all((n1, n2, n3, n4, n5)):
+              raise SystemExit("Could not update all Android export settings")
+          path.write_text(content, encoding="utf-8")
           PY
 
       - name: Import and validate project
@@ -120,6 +103,7 @@ jobs:
           "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
 
       - name: Run startup smoke test
+        shell: bash
         run: |
           set -o pipefail
           "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --quit-after 5 2>&1 | tee /tmp/life-path-startup.log
@@ -129,7 +113,9 @@ jobs:
           fi
 
       - name: Export signed Android APK
+        shell: bash
         run: |
+          set -euo pipefail
           "$HOME/.local/share/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --export-release Android build/LIFE-PATH.apk
           test -s build/LIFE-PATH.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/LIFE-PATH.apk
