@@ -875,19 +875,60 @@ func _fame_competition() -> void:
 
 
 func _study_page() -> void:
-    _title("École et formation")
+    _title("École, études et universités")
     var stage := "Petite enfance"
     if age >= 3 and age < 6: stage = "Maternelle"
     elif age >= 6 and age < 11: stage = "École primaire"
     elif age >= 11 and age < 15: stage = "Collège"
     elif age >= 15 and age < 18: stage = "Lycée"
     elif age >= 18 and education < 2: stage = "Études supérieures possibles"
-    elif education >= 2: stage = "Formation qualifiante acquise"
-    _card("PARCOURS SCOLAIRE", "Âge : %d ans\nÉtape : %s\nNiveau de qualification : %d" % [age, stage, education])
+    elif education >= 2: stage = "Diplômes et qualifications"
+    _card("MON PARCOURS", "Âge : %d ans\nÉtape : %s\nÉtablissement : %s\nUniversité : %s\nDiplômes : niveau %d • spécialité : %s" % [age, stage, school_establishment, university_name, education, education_specialty])
+    if age >= 3 and age < 6:
+        _button("École maternelle publique • gratuite", _enroll_school.bind("Maternelle publique"))
+        _button("École maternelle privée • 1 200 €", _enroll_school.bind("Maternelle privée"), money >= 1200)
+    elif age >= 6 and age < 11:
+        _button("École primaire publique • gratuite", _enroll_school.bind("École primaire publique"))
+        _button("École primaire privée • 1 800 €", _enroll_school.bind("École primaire privée"), money >= 1800)
+    elif age >= 11 and age < 15:
+        _button("Collège public • gratuit", _enroll_school.bind("Collège public"))
+        _button("Collège privé • 2 200 €", _enroll_school.bind("Collège privé"), money >= 2200)
+    elif age >= 15 and age < 18:
+        _button("Lycée général public • gratuit", _enroll_school.bind("Lycée général public"))
+        _button("Lycée professionnel public • gratuit", _enroll_school.bind("Lycée professionnel public"))
+        _button("Lycée privé • 3 000 €", _enroll_school.bind("Lycée privé"), money >= 3000)
+    elif age >= 18:
+        _button("Université publique • 900 €", _enroll_university.bind("Université publique", 900, 2), money >= 900 and education < 4)
+        _button("Université internationale • 4 500 €", _enroll_university.bind("Université internationale", 4500, 3), money >= 4500 and education < 4)
+        _button("Grande école • 6 000 €", _enroll_university.bind("Grande école", 6000, 4), money >= 6000 and education < 4)
+        _button("Université privée • 3 500 €", _enroll_university.bind("Université privée", 3500, 3), money >= 3500 and education < 4)
     _button("Étudier sérieusement  • énergie -12", _study)
     _button("Suivre une formation professionnelle  • 450 €", _training, age >= 16)
-    _button("Passer un diplôme supérieur  • 900 €", _higher_education, age >= 18)
     _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
+
+
+func _enroll_school(establishment: String) -> void:
+    var fee := 0
+    if "privée" in establishment:
+        fee = 1200 if age < 6 else (1800 if age < 11 else (2200 if age < 15 else 3000))
+    if money < fee: return
+    money -= fee
+    school_establishment = establishment
+    _log("Tu intègres : " + establishment + (". Frais d'inscription : " + str(fee) + " €." if fee > 0 else "."))
+    _save_game()
+    _build_ui()
+
+
+func _enroll_university(name: String, fee: int, diploma_level: int) -> void:
+    if age < 18 or money < fee or education >= 4: return
+    money -= fee
+    university_name = name
+    education = mini(4, max(education, diploma_level))
+    education_specialty = ["Général", "Commerce", "Sciences", "Droit", "Ingénierie"][clampi(diploma_level, 0, 4)]
+    _log("Admission obtenue : " + name + ". Tu valides un diplôme de niveau " + str(education) + ".")
+    _save_game()
+    _build_ui()
+
 
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
