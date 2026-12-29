@@ -146,6 +146,9 @@ var flea_market_inventory: Array = []
 var antique_shop_open := false
 var auction_lots: Array = []
 var appraisal_skill := 0
+var school_establishment := "Aucun établissement"
+var university_name := "Aucune université"
+var education_specialty := "Général"
 var monthly_cost := 0
 var journal: Array = []
 var career_field_filter := "Tous"
@@ -738,8 +741,20 @@ func _run_action_once(action: Callable) -> void:
 func _unlock_actions() -> void:
     _action_locked = false
 
+func _avatar_stage() -> String:
+    if age <= 2: return "👶 Bébé"
+    if age <= 5: return "🧒 Petite enfance"
+    if age <= 11: return "🧒 Enfant"
+    if age <= 17: return "🧑 Adolescent"
+    if age <= 39: return "🧑 Adulte"
+    if age <= 59: return "🧔 Adulte mûr"
+    if age <= 74: return "👴 Senior"
+    return "👴 Grand âge"
+
+
 func _home_page() -> void:
     _title("Ta vie, ton histoire")
+    _card("TON AVATAR • " + _avatar_stage(), "Âge : %d ans\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s" % [age, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style])
     _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
     _card("BESOINS QUOTIDIENS", "Alimentation : %d/100\nHygiène : %d/100\nVie sociale : %d/100" % [nutrition, hygiene, social_need])
@@ -860,19 +875,60 @@ func _fame_competition() -> void:
 
 
 func _study_page() -> void:
-    _title("École et formation")
+    _title("École, études et universités")
     var stage := "Petite enfance"
     if age >= 3 and age < 6: stage = "Maternelle"
     elif age >= 6 and age < 11: stage = "École primaire"
     elif age >= 11 and age < 15: stage = "Collège"
     elif age >= 15 and age < 18: stage = "Lycée"
     elif age >= 18 and education < 2: stage = "Études supérieures possibles"
-    elif education >= 2: stage = "Formation qualifiante acquise"
-    _card("PARCOURS SCOLAIRE", "Âge : %d ans\nÉtape : %s\nNiveau de qualification : %d" % [age, stage, education])
+    elif education >= 2: stage = "Diplômes et qualifications"
+    _card("MON PARCOURS", "Âge : %d ans\nÉtape : %s\nÉtablissement : %s\nUniversité : %s\nDiplômes : niveau %d • spécialité : %s" % [age, stage, school_establishment, university_name, education, education_specialty])
+    if age >= 3 and age < 6:
+        _button("École maternelle publique • gratuite", _enroll_school.bind("Maternelle publique"))
+        _button("École maternelle privée • 1 200 €", _enroll_school.bind("Maternelle privée"), money >= 1200)
+    elif age >= 6 and age < 11:
+        _button("École primaire publique • gratuite", _enroll_school.bind("École primaire publique"))
+        _button("École primaire privée • 1 800 €", _enroll_school.bind("École primaire privée"), money >= 1800)
+    elif age >= 11 and age < 15:
+        _button("Collège public • gratuit", _enroll_school.bind("Collège public"))
+        _button("Collège privé • 2 200 €", _enroll_school.bind("Collège privé"), money >= 2200)
+    elif age >= 15 and age < 18:
+        _button("Lycée général public • gratuit", _enroll_school.bind("Lycée général public"))
+        _button("Lycée professionnel public • gratuit", _enroll_school.bind("Lycée professionnel public"))
+        _button("Lycée privé • 3 000 €", _enroll_school.bind("Lycée privé"), money >= 3000)
+    elif age >= 18:
+        _button("Université publique • 900 €", _enroll_university.bind("Université publique", 900, 2), money >= 900 and education < 4)
+        _button("Université internationale • 4 500 €", _enroll_university.bind("Université internationale", 4500, 3), money >= 4500 and education < 4)
+        _button("Grande école • 6 000 €", _enroll_university.bind("Grande école", 6000, 4), money >= 6000 and education < 4)
+        _button("Université privée • 3 500 €", _enroll_university.bind("Université privée", 3500, 3), money >= 3500 and education < 4)
     _button("Étudier sérieusement  • énergie -12", _study)
     _button("Suivre une formation professionnelle  • 450 €", _training, age >= 16)
-    _button("Passer un diplôme supérieur  • 900 €", _higher_education, age >= 18)
     _button("Prendre une année de pause", func(): _activity("Année de pause", 10, 0, 4))
+
+
+func _enroll_school(establishment: String) -> void:
+    var fee := 0
+    if "priv" in establishment:
+        fee = 1200 if age < 6 else (1800 if age < 11 else (2200 if age < 15 else 3000))
+    if money < fee: return
+    money -= fee
+    school_establishment = establishment
+    _log("Tu intègres : " + establishment + (". Frais d'inscription : " + str(fee) + " €." if fee > 0 else "."))
+    _save_game()
+    _build_ui()
+
+
+func _enroll_university(name: String, fee: int, diploma_level: int) -> void:
+    if age < 18 or money < fee or education >= 4: return
+    money -= fee
+    university_name = name
+    education = mini(4, max(education, diploma_level))
+    education_specialty = ["Général", "Commerce", "Sciences", "Droit", "Ingénierie"][clampi(diploma_level, 0, 4)]
+    _log("Admission obtenue : " + name + ". Tu valides un diplôme de niveau " + str(education) + ".")
+    _save_game()
+    _build_ui()
+
 
 func _career_page() -> void:
     _title("Travail, métiers et entreprises")
@@ -1114,12 +1170,21 @@ func _assets_page() -> void:
             find_tenant.text = "Trouver un locataire"
             find_tenant.pressed.connect(_tenant_action.bind(rental_index, "tenant"))
             rental_box.add_child(find_tenant)
-    _title("COLLECTIONS ET GARAGE")
-    _card("COLLECTION", "Véhicules : %d • Objets rares : %d" % [vehicle_collection.size(), collection_items.size()])
-    _button("Acheter une voiture de collection • 8 000 €", _collect_vehicle, money >= 8000)
-    _button("Acheter un objet rare • 1 500 €", _collect_object, money >= 1500)
+    _title("GARAGE ET COLLECTION AUTOMOBILE")
+    _card("MON GARAGE", "Véhicules : %d • Objets rares : %d\nLes véhicules de collection conservent leur marque, modèle et valeur." % [vehicle_collection.size(), collection_items.size()])
+    _label("LOGOS ET CONSTRUCTEURS")
+    _button("🔵 BMW • Série 3 classique • 12 000 €", _buy_branded_vehicle.bind("BMW", "Série 3 classique", 12000), age >= 18 and money >= 12000)
+    _button("⚫ AUDI • Quattro ancienne • 18 000 €", _buy_branded_vehicle.bind("Audi", "Quattro ancienne", 18000), age >= 18 and money >= 18000)
+    _button("⭐ Mercedes-Benz • 190E • 16 000 €", _buy_branded_vehicle.bind("Mercedes-Benz", "190E", 16000), age >= 18 and money >= 16000)
+    _button("🦁 Peugeot • 205 GTI • 14 000 €", _buy_branded_vehicle.bind("Peugeot", "205 GTI", 14000), age >= 18 and money >= 14000)
+    _button("💎 Renault • Clio Williams • 22 000 €", _buy_branded_vehicle.bind("Renault", "Clio Williams", 22000), age >= 18 and money >= 22000)
+    _button("🐎 Ferrari • F355 • 95 000 €", _buy_branded_vehicle.bind("Ferrari", "F355", 95000), age >= 18 and money >= 95000)
+    _button("🏎️ Porsche • 911 classique • 75 000 €", _buy_branded_vehicle.bind("Porsche", "911 classique", 75000), age >= 18 and money >= 75000)
+    _button("Acheter un objet rare • 1 500 €", _collect_object, age >= 18 and money >= 1500)
+    for vehicle in vehicle_collection:
+        _label("🚘 " + str(vehicle))
     for item in collection_items:
-        _label("🏆 " + str(item.get("name", "Objet rare")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
+        _label("🏆 " + str(item.get("name", "Objet rare")) + " • " + str(item.get("rarity", "Non classé")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
     _title("Immeubles et grands investissements")
     _card("AGENCE IMMOBILIÈRE", ("Agence ouverte • Niveau " + str(agency_level) + (" • Gestionnaire salarié" if property_manager else " • Gestion personnelle")) if real_estate_agency else "Pas encore d'agence. Une agence permet de développer ton portefeuille et de gérer davantage de biens.")
     if not real_estate_agency:
@@ -1310,6 +1375,16 @@ func _zoo_open_day() -> void:
     _log("Journée au zoo : %d visiteurs, recettes %d €, dépenses %d €, résultat %d €." % [visitors, revenue, costs, revenue - costs])
     _save_game()
     _build_ui()
+
+func _buy_branded_vehicle(brand: String, model: String, cost: int) -> void:
+    if money < cost or age < 18: return
+    money -= cost
+    var vehicle_label := brand + " • " + model
+    vehicle_collection.append(vehicle_label)
+    _log("Nouvelle acquisition dans ton garage : " + vehicle_label + " pour " + _money_text(cost) + " €.")
+    _save_game()
+    _build_ui()
+
 
 func _buy_collectible_vehicle(kind: String, cost: int) -> void:
     if money < cost or age < 18: return
@@ -2493,7 +2568,7 @@ func _play_as_heir() -> void:
         health = 100
         happiness = 70
         family_heir_index = int(heir.get("index",0))
-        _log("Nouvelle génération : "+character_name+" prend la relève. Une nouvelle vie commence.")
+        _log("Nouvelle génération : "+character_name+" prend la relève. Une nouvelle vie commence. Le patrimoine familial, les biens immobiliers, les entreprises et les collections sont transmis avec la succession.")
     _save_game()
     _build_ui()
 
@@ -2587,7 +2662,11 @@ func _collect_object() -> void:
     var names := ["Montre ancienne","Tableau original","Objet d'art","Pièce de monnaie rare","Antiquité"]
     var item := str(names[randi_range(0,names.size()-1)])
     var value := randi_range(900,4500)
-    collection_items.append({"name":item,"value":value})
+    var rarities := ["Commun", "Rare", "Très rare", "Légendaire"]
+    var rarity := str(rarities[randi_range(0, rarities.size() - 1)])
+    if rarity == "Très rare": value *= 3
+    elif rarity == "Légendaire": value *= 8
+    collection_items.append({"name":item,"value":value,"rarity":rarity,"acquired_year":year})
     _log("Tu as acquis "+item+" pour ta collection.")
     _save_game()
     _build_ui()
@@ -2647,7 +2726,7 @@ func _save_game() -> void:
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
-        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "school_establishment": school_establishment, "university_name": university_name, "education_specialty": education_specialty, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2758,6 +2837,9 @@ func _load_game() -> void:
         antique_shop_open = bool(parsed.get("antique_shop_open", false))
         auction_lots = parsed.get("auction_lots", [])
         appraisal_skill = int(parsed.get("appraisal_skill", 0))
+        school_establishment = str(parsed.get("school_establishment", "Aucun établissement"))
+        university_name = str(parsed.get("university_name", "Aucune université"))
+        education_specialty = str(parsed.get("education_specialty", "Général"))
         real_estate_agency = bool(parsed.get("real_estate_agency", false))
         property_manager = bool(parsed.get("property_manager", false))
         agency_level = int(parsed.get("agency_level", 0))
