@@ -146,6 +146,9 @@ var flea_market_inventory: Array = []
 var antique_shop_open := false
 var auction_lots: Array = []
 var appraisal_skill := 0
+var school_establishment := "Aucun établissement"
+var university_name := "Aucune université"
+var education_specialty := "Général"
 var monthly_cost := 0
 var journal: Array = []
 var career_field_filter := "Tous"
@@ -738,8 +741,20 @@ func _run_action_once(action: Callable) -> void:
 func _unlock_actions() -> void:
     _action_locked = false
 
+func _avatar_stage() -> String:
+    if age <= 2: return "👶 Bébé"
+    if age <= 5: return "🧒 Petite enfance"
+    if age <= 11: return "🧒 Enfant"
+    if age <= 17: return "🧑 Adolescent"
+    if age <= 39: return "🧑 Adulte"
+    if age <= 59: return "🧔 Adulte mûr"
+    if age <= 74: return "👴 Senior"
+    return "👴 Grand âge"
+
+
 func _home_page() -> void:
     _title("Ta vie, ton histoire")
+    _card("TON AVATAR • " + _avatar_stage(), "Âge : %d ans\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s" % [age, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style])
     _card(character_name, "Âge : %d ans\nAnnée : %d\nÉtudes : niveau %d\nMétier : %s\nLogement : %s\nApparence : %s • cheveux %s %s • yeux %s\nMorphologie : %s • style : %s • accessoire : %s" % [age, year, education, job, housing, character_skin, character_hair_style, character_hair_color, character_eye_color, character_body_type, character_clothing_style, character_accessory])
     _card("TON ÉTAT", "Santé : %d/100   Bonheur : %d/100\nÉnergie : %d/100   Relations : %d/100" % [health, happiness, energy, relationship])
     _card("BESOINS QUOTIDIENS", "Alimentation : %d/100\nHygiène : %d/100\nVie sociale : %d/100" % [nutrition, hygiene, social_need])
