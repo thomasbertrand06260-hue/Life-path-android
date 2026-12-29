@@ -909,7 +909,7 @@ func _study_page() -> void:
 
 func _enroll_school(establishment: String) -> void:
     var fee := 0
-    if "privée" in establishment:
+    if "priv" in establishment:
         fee = 1200 if age < 6 else (1800 if age < 11 else (2200 if age < 15 else 3000))
     if money < fee: return
     money -= fee
