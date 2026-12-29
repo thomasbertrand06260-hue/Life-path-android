@@ -1170,10 +1170,19 @@ func _assets_page() -> void:
             find_tenant.text = "Trouver un locataire"
             find_tenant.pressed.connect(_tenant_action.bind(rental_index, "tenant"))
             rental_box.add_child(find_tenant)
-    _title("COLLECTIONS ET GARAGE")
-    _card("COLLECTION", "Véhicules : %d • Objets rares : %d" % [vehicle_collection.size(), collection_items.size()])
-    _button("Acheter une voiture de collection • 8 000 €", _collect_vehicle, money >= 8000)
-    _button("Acheter un objet rare • 1 500 €", _collect_object, money >= 1500)
+    _title("GARAGE ET COLLECTION AUTOMOBILE")
+    _card("MON GARAGE", "Véhicules : %d • Objets rares : %d\nLes véhicules de collection conservent leur marque, modèle et valeur." % [vehicle_collection.size(), collection_items.size()])
+    _label("LOGOS ET CONSTRUCTEURS")
+    _button("🔵 BMW • Série 3 classique • 12 000 €", _buy_branded_vehicle.bind("BMW", "Série 3 classique", 12000), age >= 18 and money >= 12000)
+    _button("⚫ AUDI • Quattro ancienne • 18 000 €", _buy_branded_vehicle.bind("Audi", "Quattro ancienne", 18000), age >= 18 and money >= 18000)
+    _button("⭐ Mercedes-Benz • 190E • 16 000 €", _buy_branded_vehicle.bind("Mercedes-Benz", "190E", 16000), age >= 18 and money >= 16000)
+    _button("🦁 Peugeot • 205 GTI • 14 000 €", _buy_branded_vehicle.bind("Peugeot", "205 GTI", 14000), age >= 18 and money >= 14000)
+    _button("💎 Renault • Clio Williams • 22 000 €", _buy_branded_vehicle.bind("Renault", "Clio Williams", 22000), age >= 18 and money >= 22000)
+    _button("🐎 Ferrari • F355 • 95 000 €", _buy_branded_vehicle.bind("Ferrari", "F355", 95000), age >= 18 and money >= 95000)
+    _button("🏎️ Porsche • 911 classique • 75 000 €", _buy_branded_vehicle.bind("Porsche", "911 classique", 75000), age >= 18 and money >= 75000)
+    _button("Acheter un objet rare • 1 500 €", _collect_object, age >= 18 and money >= 1500)
+    for vehicle in vehicle_collection:
+        _label("🚘 " + str(vehicle))
     for item in collection_items:
         _label("🏆 " + str(item.get("name", "Objet rare")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
     _title("Immeubles et grands investissements")
@@ -1366,6 +1375,16 @@ func _zoo_open_day() -> void:
     _log("Journée au zoo : %d visiteurs, recettes %d €, dépenses %d €, résultat %d €." % [visitors, revenue, costs, revenue - costs])
     _save_game()
     _build_ui()
+
+func _buy_branded_vehicle(brand: String, model: String, cost: int) -> void:
+    if money < cost or age < 18: return
+    money -= cost
+    var vehicle_label := brand + " • " + model
+    vehicle_collection.append(vehicle_label)
+    _log("Nouvelle acquisition dans ton garage : " + vehicle_label + " pour " + _money_text(cost) + " €.")
+    _save_game()
+    _build_ui()
+
 
 func _buy_collectible_vehicle(kind: String, cost: int) -> void:
     if money < cost or age < 18: return
