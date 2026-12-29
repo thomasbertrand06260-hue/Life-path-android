@@ -1184,7 +1184,7 @@ func _assets_page() -> void:
     for vehicle in vehicle_collection:
         _label("🚘 " + str(vehicle))
     for item in collection_items:
-        _label("🏆 " + str(item.get("name", "Objet rare")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
+        _label("🏆 " + str(item.get("name", "Objet rare")) + " • " + str(item.get("rarity", "Non classé")) + " • valeur estimée " + str(item.get("value", 0)) + " €")
     _title("Immeubles et grands investissements")
     _card("AGENCE IMMOBILIÈRE", ("Agence ouverte • Niveau " + str(agency_level) + (" • Gestionnaire salarié" if property_manager else " • Gestion personnelle")) if real_estate_agency else "Pas encore d'agence. Une agence permet de développer ton portefeuille et de gérer davantage de biens.")
     if not real_estate_agency:
