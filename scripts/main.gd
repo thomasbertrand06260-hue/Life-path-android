@@ -2568,7 +2568,7 @@ func _play_as_heir() -> void:
         health = 100
         happiness = 70
         family_heir_index = int(heir.get("index",0))
-        _log("Nouvelle génération : "+character_name+" prend la relève. Une nouvelle vie commence.")
+        _log("Nouvelle génération : "+character_name+" prend la relève. Une nouvelle vie commence. Le patrimoine familial, les biens immobiliers, les entreprises et les collections sont transmis avec la succession.")
     _save_game()
     _build_ui()
 
@@ -2662,7 +2662,11 @@ func _collect_object() -> void:
     var names := ["Montre ancienne","Tableau original","Objet d'art","Pièce de monnaie rare","Antiquité"]
     var item := str(names[randi_range(0,names.size()-1)])
     var value := randi_range(900,4500)
-    collection_items.append({"name":item,"value":value})
+    var rarities := ["Commun", "Rare", "Très rare", "Légendaire"]
+    var rarity := str(rarities[randi_range(0, rarities.size() - 1)])
+    if rarity == "Très rare": value *= 3
+    elif rarity == "Légendaire": value *= 8
+    collection_items.append({"name":item,"value":value,"rarity":rarity,"acquired_year":year})
     _log("Tu as acquis "+item+" pour ta collection.")
     _save_game()
     _build_ui()
@@ -2722,7 +2726,7 @@ func _save_game() -> void:
         "world_population": world_population, "world_cities": world_cities, "active_world_event": active_world_event, "family_tree": family_tree, "travel_history": travel_history, "current_city": current_city, "city_development": city_development, "city_housing_index": city_housing_index, "insurance_level": insurance_level,
         "year_report_pending": year_report_pending, "year_report_text": year_report_text, "pets": pets, "zoo_open": zoo_open, "zoo_level": zoo_level, "zoo_animals": zoo_animals, "zoo_visitors": zoo_visitors,
         "vehicle_collection": vehicle_collection, "vehicle_museum_open": vehicle_museum_open, "museum_ticket_price": museum_ticket_price, "museum_visitors": museum_visitors,
-        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
+        "flea_market_inventory": flea_market_inventory, "antique_shop_open": antique_shop_open, "auction_lots": auction_lots, "appraisal_skill": appraisal_skill, "school_establishment": school_establishment, "university_name": university_name, "education_specialty": education_specialty, "real_estate_agency": real_estate_agency, "property_manager": property_manager, "agency_level": agency_level, "legal_cases": legal_cases, "character_gender": character_gender, "character_skin": character_skin, "character_hair_style": character_hair_style, "character_hair_color": character_hair_color, "character_eye_color": character_eye_color, "character_body_type": character_body_type, "character_clothing_style": character_clothing_style, "character_accessory": character_accessory, "birthplace": birthplace, "family_background": family_background, "character_created": character_created
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file:
@@ -2833,6 +2837,9 @@ func _load_game() -> void:
         antique_shop_open = bool(parsed.get("antique_shop_open", false))
         auction_lots = parsed.get("auction_lots", [])
         appraisal_skill = int(parsed.get("appraisal_skill", 0))
+        school_establishment = str(parsed.get("school_establishment", "Aucun établissement"))
+        university_name = str(parsed.get("university_name", "Aucune université"))
+        education_specialty = str(parsed.get("education_specialty", "Général"))
         real_estate_agency = bool(parsed.get("real_estate_agency", false))
         property_manager = bool(parsed.get("property_manager", false))
         agency_level = int(parsed.get("agency_level", 0))
